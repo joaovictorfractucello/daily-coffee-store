@@ -23,6 +23,10 @@ export const rateLimitRules = {
   cepLookupPerIp: { limit: 30, windowMs: MINUTE_MS },
   // Salvar endereço também consulta o ViaCEP: por conta, para uma sessão não virar proxy de CEP.
   addressWritePerUser: { limit: 30, windowMs: 15 * MINUTE_MS },
+  // Criar pedido e nova tentativa de pagamento: cada um cria uma cobrança no Asaas.
+  checkoutPerUser: { limit: 10, windowMs: 15 * MINUTE_MS },
+  // Simular pagamento (só no sandbox): chama o Asaas, que dispara o webhook.
+  paymentSimulationPerUser: { limit: 10, windowMs: HOUR_MS },
 } as const;
 
 export type RateLimitRule = keyof typeof rateLimitRules;

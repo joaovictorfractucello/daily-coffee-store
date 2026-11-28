@@ -24,6 +24,8 @@ export const productLink = (slug: string) => `${menuLink}/${slug}`;
 
 export const cartLink = "/carrinho";
 
+export const checkoutLink = "/finalizar";
+
 export const signInLink = "/entrar";
 
 export const signUpLink = "/cadastro";
@@ -39,6 +41,11 @@ export const accountAddressesLink = "/conta/enderecos";
 export const newAddressLink = `${accountAddressesLink}/novo`;
 
 export const editAddressLink = (id: string) => `${accountAddressesLink}/${id}`;
+
+export const accountOrdersLink = "/conta/pedidos";
+
+// Recebe o código legível (DC-000123).
+export const orderLink = (code: string) => `${accountOrdersLink}/${code}`;
 
 export const aboutLink = "/sobre";
 
