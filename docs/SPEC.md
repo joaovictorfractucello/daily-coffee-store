@@ -158,9 +158,9 @@ A home é uma **vitrine curta**, não uma landing: hero, atalhos de categoria e 
 - **Busca:** `/cardapio?q=termo` mostra os resultados da busca, sem categorias.
 - **Título e caminho:** com uma categoria aberta, o caminho "Início > Cardápio > Cafés" aparece acima do título (o item atual em negrito). Na página do produto, "Início > Cardápio > Cafés > Nome do produto". É o componente `Breadcrumb`.
 - **Página do produto:** caminho, foto, nome, preço, quantidade, "Adicionar ao carrinho", "Comprar agora", descrição e **produtos relacionados** (outros produtos ativos da mesma categoria, em fileira que rola; regra em `productService.listRelated`).
-- **Carrinho (Etapa 3):** "Adicionar ao carrinho" soma a quantidade escolhida ao carrinho e mostra "Adicionado ao carrinho" por 2 segundos; a cesta do cabeçalho mostra o total de unidades. "Comprar agora" adiciona e leva a `/carrinho` (vai direto ao checkout quando ele existir, na Etapa 6).
+- **Carrinho (Etapa 3):** "Adicionar ao carrinho" soma a quantidade escolhida ao carrinho e mostra "Adicionado ao carrinho" por 2 segundos; a cesta do cabeçalho mostra o total de unidades. "Comprar agora" adiciona e leva direto ao checkout (`/finalizar`, a partir da Etapa 6).
 - **WhatsApp:** saiu da página do produto. Continua no hero promocional e no rodapé.
-- **Barra de baixo no celular:** Início, Cardápio, Pedidos ("em breve") e Perfil (leva a `/conta`; sem sessão, ao login, que volta para lá). O ícone do Cardápio é um livro aberto.
+- **Barra de baixo no celular:** Início, Cardápio, Pedidos (`/conta/pedidos`, a partir da Etapa 6) e Perfil (leva a `/conta`; sem sessão, ao login, que volta para lá). O ícone do Cardápio é um livro aberto.
 
 ### Estrutura de pastas
 ```
@@ -255,9 +255,13 @@ Motivo: produtos de cafeteria (bebidas, salgados) não são enviados por transpo
 - **Asaas sandbox.**
 - Formas de pagamento: **Pix e cartão de crédito**. Sem boleto (leva dias para compensar, incompatível com pedido de cafeteria).
 - **CPF não é salvo no banco.** É pedido no primeiro checkout e enviado ao Asaas para criar o cliente; guardamos só o `asaasCustomerId`. CPF nunca vai para logs.
-- **Dados de cartão não passam pelo nosso servidor** (padrão PCI): pagamento com cartão na página do Asaas. Detalhes definidos na etapa de pagamento.
+- **Dados de cartão não passam pelo nosso servidor** (padrão PCI): pagamento com cartão na **fatura hospedada do Asaas** (`invoiceUrl`), com o logo e as cores da loja. O Asaas não oferece campos de cartão em iframe ([ADR 013](adr/013-pagamento-asaas-fatura-e-webhook.md)).
+- **Pix na página do pedido** (`/conta/pedidos/[code]`): QR, copia e cola e prazo; a página consulta o status sozinha até virar "Pago".
 - A confirmação do pagamento **vem sempre pelo webhook** do Asaas. O front-end nunca decide se um pedido foi pago.
-- O webhook deve ser **idempotente**: receber o mesmo aviso duas vezes não pode processar o pedido duas vezes.
+- O webhook deve ser **idempotente**: receber o mesmo aviso duas vezes não pode processar o pedido duas vezes. Responde 200 para tudo, menos falha passageira: o Asaas pausa a fila depois de 15 respostas diferentes de 200.
+- **Sandbox em todos os ambientes**, inclusive produção, numa **conta só**: cada ambiente cadastra o próprio webhook (com token próprio) e ignora as cobranças que não estão no seu banco.
+- **"Simular pagamento"** no Pix, só no sandbox, para a demo funcionar sem ninguém da loja agir. Ele pede a confirmação ao Asaas; quem marca `PAID` continua sendo o webhook.
+- A cobrança é criada no Asaas **antes** de gravar o pedido: se o Asaas falhar, nada é gravado e o carrinho continua.
 - Em desenvolvimento, usar um túnel (ngrok ou Cloudflare Tunnel) para o Asaas alcançar o localhost.
 ---
  
@@ -414,7 +418,7 @@ Cada etapa é planejada em detalhe antes de começar, em `docs/etapas/` (ver se�
 3. **Carrinho**
 4. **Autenticação**: cadastro, login, sessão, verificação de e-mail, recuperação de senha, Google
 5. **Entrega e retirada**: cidades atendidas e taxas, endereços salvos com ViaCEP, cálculo de entrega no carrinho
-6. **Checkout e pagamento**: pedido, Asaas sandbox, webhook
+6. **Checkout e pagamento**: checkout (`/finalizar`) com entrega ou retirada, pedido, Asaas sandbox (Pix na página do pedido, cartão na fatura do Asaas), webhook, "Meus pedidos"
 7. **Painel administrativo**: produtos, cidades atendidas, pedidos e status; 2FA por app autenticador (TOTP) obrigatório para `ADMIN`; acesso do `DEMO_ADMIN`
 8. **Polimento**: e-mails de pedido, revisão de segurança (CSP e cabeçalhos: HSTS, `nosniff`, `frame-ancestors`, `Permissions-Policy`), página de política de privacidade (`/privacidade`, LGPD) e publicação do app do Google (marca e política na tela de consentimento; o login pelo Google já é aberto a qualquer pessoa mesmo em modo Teste, ver etapa 4), documentação final
 ---
