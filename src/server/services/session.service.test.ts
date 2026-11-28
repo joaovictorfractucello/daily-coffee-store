@@ -26,6 +26,8 @@ function makeUser(role: Role = "CUSTOMER"): User {
     passwordHash: "hash",
     emailVerifiedAt: now,
     role,
+    phone: null,
+    asaasCustomerId: null,
     isDemo: false,
     createdAt: now,
     updatedAt: now,
