@@ -11,6 +11,7 @@ const illustrations = {
   notFound: "/images/estados/pagina-404.webp",
   error: "/images/estados/erro.webp",
   addressesEmpty: "/images/enderecos/vazio.webp",
+  ordersEmpty: "/images/estados/pedidos-vazio.webp",
 } as const;
 
 // Estado vazio no celular ocupa a tela: o rodapé só aparece depois de rolar. O valor descontado é o

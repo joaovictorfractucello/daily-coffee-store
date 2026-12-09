@@ -1,3 +1,4 @@
+import { parseOrderCode } from "./checkout-schemas";
 import { clampQuantity, MAX_QUANTITY } from "./quantity";
 
 // O carrinho guarda só o id e a quantidade. Nome, foto e preço vêm sempre do servidor (ADR 010).
@@ -65,6 +66,45 @@ function isCartItem(value: unknown): value is CartItem {
 export function sanitizeCartItems(value: unknown): CartItem[] {
   if (!Array.isArray(value)) return [];
   return mergeCartItems(value.filter(isCartItem));
+}
+
+// Pedido criado e ainda sem confirmação de pagamento. É como o navegador sabe o que tirar do
+// carrinho quando o pagamento entrar.
+export type PendingPaymentMarker = { code: string; payBy: string };
+
+export type CartSnapshot = {
+  items: CartItem[];
+  pendingPayment: PendingPaymentMarker | null;
+};
+
+export function sanitizePendingPayment(
+  value: unknown,
+): PendingPaymentMarker | null {
+  if (typeof value !== "object" || value === null) return null;
+  const { code, payBy } = value as Record<string, unknown>;
+  if (typeof code !== "string" || parseOrderCode(code) === null) return null;
+  if (typeof payBy !== "string" || Number.isNaN(Date.parse(payBy))) return null;
+  return { code, payBy };
+}
+
+// Encerra o pagamento marcado, tirando do carrinho as quantidades pagas (nenhuma, se o pedido foi
+// cancelado): o que a pessoa adicionou depois continua lá. Outro pedido não mexe em nada.
+export function settlePendingPayment(
+  cart: CartSnapshot,
+  code: string,
+  paidItems: CartItem[],
+): CartSnapshot {
+  if (cart.pendingPayment?.code !== code) return cart;
+  const paidQuantity = new Map(
+    paidItems.map((item) => [item.productId, item.quantity]),
+  );
+  return {
+    items: cart.items.flatMap((item) => {
+      const quantity = item.quantity - (paidQuantity.get(item.productId) ?? 0);
+      return quantity > 0 ? [{ productId: item.productId, quantity }] : [];
+    }),
+    pendingPayment: null,
+  };
 }
 
 // Soma para mostrar na tela, com os preços que o servidor devolveu. O valor que vale para o pedido é

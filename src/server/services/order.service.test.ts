@@ -14,12 +14,15 @@ import {
 import {
   CpfRequiredError,
   PaymentCustomerNotFoundError,
+  PaymentInProgressError,
   PaymentNotSimulatableError,
   PaymentUnavailableError,
 } from "@/server/errors/payment.errors";
+import { logPaymentEvent } from "@/server/lib/payment-log";
 import { getPaymentGateway } from "@/server/lib/payment/get-payment-gateway";
 import type { PaymentGateway } from "@/server/lib/payment/payment-gateway";
 import { orderRepository } from "@/server/repositories/order.repository";
+import { paymentRepository } from "@/server/repositories/payment.repository";
 import { userRepository } from "@/server/repositories/user.repository";
 import { addressService } from "./address.service";
 import { cartService } from "./cart.service";
@@ -27,7 +30,16 @@ import { orderService, type CheckoutInput } from "./order.service";
 import { rateLimitService } from "./rate-limit.service";
 
 vi.mock("@/env", () => ({ env: { APP_URL: "https://loja.example" } }));
-vi.mock("@/server/lib/deployment", () => ({ isProductionDeployment: false }));
+const deployment = vi.hoisted(() => ({ production: false }));
+vi.mock("@/server/lib/deployment", () => ({
+  get isProductionDeployment() {
+    return deployment.production;
+  },
+}));
+vi.mock("@/server/lib/payment-log", () => ({ logPaymentEvent: vi.fn() }));
+vi.mock("@/server/repositories/payment.repository", () => ({
+  paymentRepository: { cancelAwaitingOrder: vi.fn() },
+}));
 vi.mock("@/server/lib/payment/get-payment-gateway", () => ({
   getPaymentGateway: vi.fn(),
 }));
@@ -38,8 +50,7 @@ vi.mock("@/server/repositories/order.repository", () => ({
     findOwnedByNumber: vi.fn(),
     findOwnedByCheckoutKey: vi.fn(),
     listByUser: vi.fn(),
-    addPayment: vi.fn(),
-    closePendingPayment: vi.fn(),
+    listAwaitingByUser: vi.fn(),
   },
 }));
 vi.mock("@/server/repositories/user.repository", () => ({
@@ -154,6 +165,7 @@ function orderInDb(overrides: Record<string, unknown> = {}) {
     userId: "user-1",
     status: "AWAITING_PAYMENT",
     totalInCents: 2800,
+    createdAt: new Date(),
     payments: [
       {
         id: "payment-1",
@@ -192,6 +204,9 @@ beforeEach(() => {
   );
   gateway.createCharge.mockResolvedValue(pixCharge);
   gateway.deleteCharge.mockResolvedValue("deleted");
+  vi.mocked(orderRepository.listAwaitingByUser).mockResolvedValue([]);
+  vi.mocked(paymentRepository.cancelAwaitingOrder).mockResolvedValue(true);
+  deployment.production = false;
   quoteCart([latte]);
   vi.mocked(addressService.get).mockResolvedValue(savedAddress);
 });
@@ -205,7 +220,7 @@ describe("orderService.create", () => {
       method: "PIX",
       amountInCents: 2800,
       orderId: expect.any(String),
-      description: "Pedido DC-000042 · Daily Coffee",
+      description: "Pedido 42 · Daily Coffee",
       successUrl: undefined,
     });
     const created = vi.mocked(orderRepository.create).mock.calls[0][0];
@@ -405,74 +420,148 @@ describe("orderService.create", () => {
   });
 });
 
-describe("orderService.retryPayment", () => {
+describe("orderService.create with an order still awaiting payment", () => {
   beforeEach(() => {
-    vi.mocked(orderRepository.findOwnedByNumber).mockResolvedValue(orderInDb());
+    vi.mocked(orderRepository.listAwaitingByUser).mockResolvedValue([
+      orderInDb({ id: "order-old" }),
+    ]);
   });
 
-  it("deletes the pending attempt before creating the new one", async () => {
-    gateway.createCharge.mockResolvedValue({
-      ...pixCharge,
-      id: "pay_2",
-      pix: null,
-    });
+  it("cancels the previous order before creating the new charge", async () => {
+    await orderService.create(makeUser(), pickupInput);
 
-    await orderService.retryPayment(makeUser(), "DC-000042", "CREDIT_CARD");
-
-    expect(orderRepository.findOwnedByNumber).toHaveBeenCalledWith(
-      "user-1",
-      42,
-    );
     expect(gateway.deleteCharge).toHaveBeenCalledWith("pay_1");
-    expect(orderRepository.closePendingPayment).toHaveBeenCalledWith(
-      "payment-1",
+    expect(paymentRepository.cancelAwaitingOrder).toHaveBeenCalledWith(
+      "order-old",
       "CANCELLED",
     );
-    expect(gateway.createCharge).toHaveBeenCalledWith(
-      expect.objectContaining({
-        method: "CREDIT_CARD",
-        amountInCents: 2800,
-        orderId: "order-1",
-      }),
+    expect(gateway.deleteCharge.mock.invocationCallOrder[0]).toBeLessThan(
+      gateway.createCharge.mock.invocationCallOrder[0],
     );
-    expect(orderRepository.addPayment).toHaveBeenCalledWith(
-      "order-1",
-      expect.objectContaining({
-        asaasPaymentId: "pay_2",
-        method: "CREDIT_CARD",
-      }),
-    );
+    expect(logPaymentEvent).toHaveBeenCalledWith("order_cancelled", {
+      orderId: "order-old",
+      reason: "replaced",
+    });
   });
 
-  it("stops when Asaas refuses to delete the pending attempt (already paid)", async () => {
+  it("creates nothing when the previous charge can no longer be deleted (paid)", async () => {
     gateway.deleteCharge.mockResolvedValue("refused");
 
     await expect(
-      orderService.retryPayment(makeUser(), "DC-000042", "CREDIT_CARD"),
-    ).rejects.toBeInstanceOf(OrderNotAwaitingPaymentError);
-    expect(orderRepository.closePendingPayment).not.toHaveBeenCalled();
+      orderService.create(makeUser(), pickupInput),
+    ).rejects.toBeInstanceOf(PaymentInProgressError);
+    expect(paymentRepository.cancelAwaitingOrder).not.toHaveBeenCalled();
     expect(gateway.createCharge).not.toHaveBeenCalled();
   });
 
-  it("stops when Asaas is unavailable while deleting", async () => {
+  it("creates nothing when Asaas is unavailable to cancel the previous one", async () => {
     gateway.deleteCharge.mockRejectedValue(new PaymentUnavailableError());
 
     await expect(
-      orderService.retryPayment(makeUser(), "DC-000042", "PIX"),
+      orderService.create(makeUser(), pickupInput),
     ).rejects.toBeInstanceOf(PaymentUnavailableError);
     expect(gateway.createCharge).not.toHaveBeenCalled();
   });
 
-  it.each(["PAID", "CANCELLED"])(
-    "refuses an order that is %s",
-    async (status) => {
-      vi.mocked(orderRepository.findOwnedByNumber).mockResolvedValue(
-        orderInDb({ status }),
-      );
+  it("keeps the previous order when the same checkout is sent again", async () => {
+    vi.mocked(orderRepository.findOwnedByCheckoutKey).mockResolvedValue(
+      orderInDb(),
+    );
 
-      await expect(
-        orderService.retryPayment(makeUser(), "DC-000042", "PIX"),
-      ).rejects.toBeInstanceOf(OrderNotAwaitingPaymentError);
+    await orderService.create(makeUser(), pickupInput);
+
+    expect(gateway.deleteCharge).not.toHaveBeenCalled();
+  });
+
+  it("sends the card payer back to the payment screen, only in production", async () => {
+    deployment.production = true;
+
+    await orderService.create(makeUser(), pickupInput);
+
+    expect(gateway.createCharge.mock.calls[0][0].successUrl).toBe(
+      "https://loja.example/finalizar/DC-000042",
+    );
+  });
+});
+
+const tenMinutesAgo = () => new Date(Date.now() - 10 * 60_000);
+
+describe("orderService.getByCode and the 5 minute payment window", () => {
+  function storedOrder(overrides: Record<string, unknown> = {}) {
+    const order = orderInDb({ createdAt: tenMinutesAgo(), ...overrides });
+    vi.mocked(orderRepository.findOwnedByNumber).mockResolvedValue(order);
+    return order;
+  }
+
+  it("leaves an order inside the window alone", async () => {
+    const order = storedOrder({ createdAt: new Date() });
+
+    await expect(orderService.getByCode("user-1", "DC-000042")).resolves.toBe(
+      order,
+    );
+    expect(gateway.deleteCharge).not.toHaveBeenCalled();
+  });
+
+  it("deletes the charge, cancels an overdue order and reads it again", async () => {
+    storedOrder();
+
+    await orderService.getByCode("user-1", "DC-000042");
+
+    expect(gateway.deleteCharge).toHaveBeenCalledWith("pay_1");
+    expect(paymentRepository.cancelAwaitingOrder).toHaveBeenCalledWith(
+      "order-1",
+      "EXPIRED",
+    );
+    expect(orderRepository.findOwnedByNumber).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps the order awaiting when Asaas refuses to delete (just paid)", async () => {
+    const order = storedOrder();
+    gateway.deleteCharge.mockResolvedValue("refused");
+
+    await expect(orderService.getByCode("user-1", "DC-000042")).resolves.toBe(
+      order,
+    );
+    expect(paymentRepository.cancelAwaitingOrder).not.toHaveBeenCalled();
+  });
+
+  it("still answers when Asaas is unavailable, and tries again next time", async () => {
+    const order = storedOrder();
+    gateway.deleteCharge.mockRejectedValue(new PaymentUnavailableError());
+
+    await expect(orderService.getByCode("user-1", "DC-000042")).resolves.toBe(
+      order,
+    );
+    expect(paymentRepository.cancelAwaitingOrder).not.toHaveBeenCalled();
+    expect(logPaymentEvent).toHaveBeenCalledWith("order_expiry_failed", {
+      orderId: "order-1",
+    });
+  });
+
+  it("cancels an overdue order whose attempt was already closed", async () => {
+    storedOrder({ payments: [{ id: "payment-1", status: "CANCELLED" }] });
+
+    await orderService.getByCode("user-1", "DC-000042");
+
+    expect(gateway.deleteCharge).not.toHaveBeenCalled();
+    expect(paymentRepository.cancelAwaitingOrder).toHaveBeenCalled();
+  });
+
+  it("never cancels when money came in without the order being marked paid", async () => {
+    storedOrder({ payments: [{ id: "payment-1", status: "CONFIRMED" }] });
+
+    await orderService.getByCode("user-1", "DC-000042");
+
+    expect(paymentRepository.cancelAwaitingOrder).not.toHaveBeenCalled();
+  });
+
+  it.each(["PAID", "CANCELLED", "DELIVERED"])(
+    "does nothing to an old order that is %s",
+    async (status) => {
+      storedOrder({ status });
+
+      await orderService.getByCode("user-1", "DC-000042");
+
       expect(gateway.deleteCharge).not.toHaveBeenCalled();
     },
   );
@@ -481,11 +570,28 @@ describe("orderService.retryPayment", () => {
     vi.mocked(orderRepository.findOwnedByNumber).mockResolvedValue(null);
 
     await expect(
-      orderService.retryPayment(makeUser(), "DC-000042", "PIX"),
+      orderService.getByCode("user-1", "DC-000042"),
     ).rejects.toBeInstanceOf(OrderNotFoundError);
     await expect(
       orderService.getByCode("user-1", "XYZ"),
     ).rejects.toBeInstanceOf(OrderNotFoundError);
+  });
+});
+
+describe("orderService.list", () => {
+  it("cancels overdue orders before listing", async () => {
+    vi.mocked(orderRepository.listAwaitingByUser).mockResolvedValue([
+      orderInDb({ createdAt: tenMinutesAgo() }),
+    ]);
+
+    await orderService.list("user-1");
+
+    expect(
+      vi.mocked(paymentRepository.cancelAwaitingOrder).mock
+        .invocationCallOrder[0],
+    ).toBeLessThan(
+      vi.mocked(orderRepository.listByUser).mock.invocationCallOrder[0],
+    );
   });
 });
 
@@ -498,7 +604,18 @@ describe("orderService.simulatePixPayment", () => {
     await orderService.simulatePixPayment(makeUser(), "DC-000042");
 
     expect(gateway.confirmSandboxCharge).toHaveBeenCalledWith("pay_1");
-    expect(orderRepository.closePendingPayment).not.toHaveBeenCalled();
+    expect(paymentRepository.cancelAwaitingOrder).not.toHaveBeenCalled();
+  });
+
+  it("is refused after the payment window", async () => {
+    vi.mocked(orderRepository.findOwnedByNumber)
+      .mockResolvedValueOnce(orderInDb({ createdAt: tenMinutesAgo() }))
+      .mockResolvedValue(orderInDb({ status: "CANCELLED" }));
+
+    await expect(
+      orderService.simulatePixPayment(makeUser(), "DC-000042"),
+    ).rejects.toBeInstanceOf(OrderNotAwaitingPaymentError);
+    expect(gateway.confirmSandboxCharge).not.toHaveBeenCalled();
   });
 
   it("is refused outside the sandbox", async () => {

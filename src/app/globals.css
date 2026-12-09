@@ -12,7 +12,7 @@
   --color-ink: #2b1e17;
   --color-ink-soft: #6e5d51;
   --color-dark: #2a1d16;
-  --color-accent: #8f5c33;
+  --color-accent: #2a1d16;
   --color-light: #f6eee4;
   --color-danger: #b3261e;
   --color-danger-ink: #8c1d18;
@@ -121,19 +121,19 @@
   }
 
   html::-webkit-scrollbar-thumb {
-    background: rgb(143 92 51 / 0.5);
+    background: rgb(42 29 22 / 0.5);
     border-radius: 3px;
   }
 
   html::-webkit-scrollbar-thumb:hover {
-    background: rgb(143 92 51 / 0.8);
+    background: rgb(42 29 22 / 0.8);
   }
 
   /* Firefox e outros que não usam o ::-webkit-scrollbar. */
   @supports not selector(::-webkit-scrollbar) {
     html {
       scrollbar-width: thin;
-      scrollbar-color: rgb(143 92 51 / 0.5) transparent;
+      scrollbar-color: rgb(42 29 22 / 0.5) transparent;
     }
   }
 }
@@ -175,7 +175,7 @@
     gap: 0.625rem;
     min-height: 3.25rem;
     padding: 0.875rem 1.75rem;
-    border-radius: 8px;
+    border-radius: 9999px;
     font-size: 1rem;
     font-weight: 700;
     line-height: 1.2;
@@ -212,7 +212,7 @@
   }
 
   .button-accent {
-    --overlay: rgb(42 29 22 / 0.1);
+    --overlay: rgb(246 238 228 / 0.12);
     background: var(--color-accent);
     color: var(--color-light);
   }
@@ -536,7 +536,7 @@
 .auth-input:-webkit-autofill:focus-visible {
   box-shadow:
     0 0 0 1000px var(--auth-input-bg) inset,
-    0 0 0 4px rgb(143 92 51 / 0.15);
+    0 0 0 4px rgb(42 29 22 / 0.15);
 }
 .auth-input:autofill {
   -webkit-text-fill-color: var(--color-ink);

@@ -148,7 +148,7 @@ export function SignInForm() {
       <button
         type="submit"
         disabled={isSubmitting}
-        className="button button-accent mt-1 w-full cursor-pointer rounded-[999px] disabled:cursor-wait disabled:opacity-70"
+        className="button button-accent mt-1 w-full cursor-pointer disabled:cursor-wait disabled:opacity-70"
       >
         {isSubmitting ? copy.submitting : copy.submit}
       </button>
@@ -159,7 +159,7 @@ export function SignInForm() {
         {copy.noAccount}{" "}
         <Link
           href={signUpLink}
-          className="font-bold text-ink transition-colors duration-150 hover:text-accent"
+          className="font-bold text-ink transition-opacity duration-150 hover:opacity-70"
         >
           {copy.createAccount}
         </Link>

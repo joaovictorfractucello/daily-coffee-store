@@ -13,6 +13,7 @@ import { SignOutButton } from "@/components/account/SignOutButton";
 import { authCopy } from "@/data/copy";
 import { accountLink, signInLinkReturningTo } from "@/lib/links";
 import { getSignedInUser } from "@/server/lib/current-user";
+import { orderService } from "@/server/services/order.service";
 
 const copy = authCopy.account;
 
@@ -25,6 +26,7 @@ export const metadata: Metadata = {
 async function SignedInAccount() {
   const user = await getSignedInUser();
   if (!user) redirect(signInLinkReturningTo(accountLink));
+  const hasOrders = (await orderService.list(user.id)).length > 0;
 
   return (
     <AccountShell user={user} active="home">
@@ -34,7 +36,8 @@ async function SignedInAccount() {
           email={user.email}
           className="lg:hidden"
         />
-        <NoOrdersBanner />
+        {/* O convite do primeiro pedido some depois dele: o histórico fica em "Pedidos". */}
+        {!hasOrders && <NoOrdersBanner />}
         <section className="flex flex-col gap-3 lg:hidden">
           <h2 className="heading-soft text-[1.125rem] md:text-[1.375rem]">
             {copy.menuTitle}

@@ -125,7 +125,7 @@ Nova categoria = alteração no enum + migration (aceitável: o cardápio muda p
 | Campo | Observação |
 |---|---|
 | `id` | |
-| `number` | único e sequencial (autoincremento); exibido como código legível, ex.: `DC-000123` |
+| `number` | único e sequencial (autoincremento); número da loja inteira, não por cliente. Na URL e na API vai o código `DC-000123`; na tela e na fatura, "Pedido 123" |
 | `userId` | |
 | `status` | `OrderStatus` |
 | `fulfillmentType` | `FulfillmentType` |
@@ -136,6 +136,7 @@ Nova categoria = alteração no enum + migration (aceitável: o cardápio muda p
 | `isDemo` | |
 | `createdAt`, `updatedAt`, `paidAt` | |
 | | índice por `userId` + `createdAt`; apagar o usuário com pedidos é bloqueado |
+| | em `AWAITING_PAYMENT`, vence 5 minutos depois de `createdAt` (calculado, sem coluna); um pedido aguardando por pessoa |
  
 **OrderItem**
 | Campo | Observação |

@@ -81,10 +81,7 @@ export function ResetPasswordForm() {
           <h2 className="text-lg font-bold">{copy.successTitle}</h2>
           <p className="mt-1 text-ink-soft">{copy.successText}</p>
         </div>
-        <Link
-          href={signInLink}
-          className="button button-accent w-full rounded-[999px]"
-        >
+        <Link href={signInLink} className="button button-accent w-full">
           {copy.goToSignIn}
         </Link>
       </div>
@@ -96,10 +93,7 @@ export function ResetPasswordForm() {
       <div className="flex flex-col items-center gap-4">
         <StateIllustration name="linkExpired" size={128} />
         <FormMessage>{copy.invalid}</FormMessage>
-        <Link
-          href={forgotPasswordLink}
-          className="button button-accent w-full rounded-[999px]"
-        >
+        <Link href={forgotPasswordLink} className="button button-accent w-full">
           {copy.requestNewLink}
         </Link>
       </div>
@@ -138,7 +132,7 @@ export function ResetPasswordForm() {
       <button
         type="submit"
         disabled={isSubmitting}
-        className="button button-accent mt-1 w-full cursor-pointer rounded-[999px] disabled:cursor-wait disabled:opacity-70"
+        className="button button-accent mt-1 w-full cursor-pointer disabled:cursor-wait disabled:opacity-70"
       >
         {isSubmitting ? copy.submitting : copy.submit}
       </button>

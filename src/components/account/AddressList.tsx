@@ -1,10 +1,10 @@
 "use client";
 
 import { DotsThreeVertical, MapPin, Plus } from "@phosphor-icons/react/ssr";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { CardThumb } from "@/components/CardThumb";
 import {
   emptyStateScreenClass,
   StateIllustration,
@@ -110,23 +110,13 @@ function ActionsMenu({
 // mandar o endereço a um serviço de mapas (custo e dado pessoal saindo para terceiro).
 function AddressMapThumb() {
   return (
-    <span
-      aria-hidden="true"
-      className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-muted sm:size-20"
-    >
-      <Image
-        src="/images/enderecos/mapa.webp"
-        alt=""
-        fill
-        sizes="80px"
-        className="object-cover"
-      />
+    <CardThumb src="/images/enderecos/mapa.webp">
       <MapPin
         size={26}
         weight="fill"
         className="relative text-accent drop-shadow-[0_2px_2px_rgb(43_30_23/0.25)]"
       />
-    </span>
+    </CardThumb>
   );
 }
 

@@ -46,6 +46,19 @@ export class PaymentCustomerNotFoundError extends AppError {
   }
 }
 
+// O pedido anterior não pôde ser cancelado porque a cobrança já foi paga: criar outra faria a
+// pessoa pagar duas vezes.
+export class PaymentInProgressError extends AppError {
+  constructor() {
+    super({
+      message:
+        "Seu pagamento anterior está sendo confirmado. Aguarde um instante.",
+      code: "PAYMENT_IN_PROGRESS",
+      kind: "CONFLICT",
+    });
+  }
+}
+
 // Simular pagamento só existe com o Asaas sandbox e para um Pix pendente.
 export class PaymentNotSimulatableError extends AppError {
   constructor() {

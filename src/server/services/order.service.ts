@@ -6,10 +6,12 @@ import { env } from "@/env";
 import type { CartItem } from "@/lib/cart";
 import {
   formatOrderCode,
+  formatOrderName,
   parseOrderCode,
   type FulfillmentTypeValue,
 } from "@/lib/checkout-schemas";
-import { orderLink } from "@/lib/links";
+import { paymentLink } from "@/lib/links";
+import { isPaymentWindowOver } from "@/lib/payment-window";
 import { DeliveryUnavailableError } from "@/server/errors/delivery.errors";
 import {
   CartItemsUnavailableError,
@@ -20,9 +22,12 @@ import {
 import {
   CpfRequiredError,
   PaymentCustomerNotFoundError,
+  PaymentInProgressError,
   PaymentNotSimulatableError,
+  PaymentUnavailableError,
 } from "@/server/errors/payment.errors";
 import { isProductionDeployment } from "@/server/lib/deployment";
+import { logPaymentEvent } from "@/server/lib/payment-log";
 import { getPaymentGateway } from "@/server/lib/payment/get-payment-gateway";
 import type { CreatedCharge } from "@/server/lib/payment/payment-gateway";
 import { isUniqueViolation } from "@/server/lib/prisma-errors";
@@ -31,6 +36,7 @@ import {
   type DeliverySnapshot,
   type NewPaymentAttempt,
 } from "@/server/repositories/order.repository";
+import { paymentRepository } from "@/server/repositories/payment.repository";
 import { userRepository } from "@/server/repositories/user.repository";
 import { addressService } from "./address.service";
 import { cartService } from "./cart.service";
@@ -102,7 +108,7 @@ async function ensurePaymentCustomer(
 function returnUrl(code: string): string | undefined {
   // Só o domínio da produção está registrado na conta do Asaas (ADR 013).
   return isProductionDeployment
-    ? `${env.APP_URL}${orderLink(code)}`
+    ? `${env.APP_URL}${paymentLink(code)}`
     : undefined;
 }
 
@@ -140,7 +146,7 @@ async function createCharge(
       method: charge.method,
       amountInCents: charge.amountInCents,
       orderId: charge.orderId,
-      description: `Pedido ${charge.code} · Daily Coffee`,
+      description: `${formatOrderName(charge.code)} · Daily Coffee`,
       successUrl: returnUrl(charge.code),
     });
   } catch (error) {
@@ -169,9 +175,68 @@ async function findOwnedOrder(userId: string, code: string) {
   return order;
 }
 
+type UnpaidOrder = NonNullable<
+  Awaited<ReturnType<typeof orderRepository.listAwaitingByUser>>[number]
+>;
+
+// Apaga a cobrança no Asaas e só então cancela o pedido, para nunca sobrar um Pix pagável de um
+// pedido cancelado. "refused": houve pagamento (ou o Asaas não deixa apagar) e o pedido fica como
+// está até o webhook.
+async function cancelUnpaidOrder(
+  order: Pick<UnpaidOrder, "id" | "payments">,
+  reason: "payment_window" | "replaced",
+): Promise<"cancelled" | "refused" | "unchanged"> {
+  // Dinheiro que entrou sem o pedido virar pago (ex.: valor diferente) fica para conferência.
+  if (order.payments.some((payment) => payment.status === "CONFIRMED"))
+    return "refused";
+
+  const pending = order.payments.find(
+    (payment) => payment.status === "PENDING",
+  );
+  if (pending) {
+    const result = await getPaymentGateway().deleteCharge(
+      pending.asaasPaymentId,
+    );
+    if (result === "refused") return "refused";
+  }
+
+  const cancelled = await paymentRepository.cancelAwaitingOrder(
+    order.id,
+    reason === "payment_window" ? "EXPIRED" : "CANCELLED",
+  );
+  if (!cancelled) return "unchanged";
+  logPaymentEvent("order_cancelled", { orderId: order.id, reason });
+  return "cancelled";
+}
+
+// Não há agendador: o pedido vencido é cancelado quando alguém olha para ele. Se o Asaas não
+// responder, a consulta segue com o pedido como está. Devolve true se vale a pena ler de novo.
+async function expireIfOverdue(
+  order: Pick<UnpaidOrder, "id" | "payments" | "status" | "createdAt">,
+): Promise<boolean> {
+  if (order.status !== "AWAITING_PAYMENT") return false;
+  if (!isPaymentWindowOver(order.createdAt)) return false;
+  try {
+    return (await cancelUnpaidOrder(order, "payment_window")) !== "refused";
+  } catch (error) {
+    if (!(error instanceof PaymentUnavailableError)) throw error;
+    logPaymentEvent("order_expiry_failed", { orderId: order.id });
+    return false;
+  }
+}
+
+// Um pedido aguardando por pessoa: o anterior é cancelado antes de existir outra cobrança. Falha
+// fechada: se o Asaas não confirmar o cancelamento, o pedido novo não é criado.
+async function replaceAwaitingOrders(userId: string) {
+  for (const order of await orderRepository.listAwaitingByUser(userId)) {
+    if ((await cancelUnpaidOrder(order, "replaced")) === "refused")
+      throw new PaymentInProgressError();
+  }
+}
+
 export const orderService = {
   // O servidor recalcula tudo: preços do banco, taxa da cidade do endereço salvo e total. A
-  // cobrança é criada antes de gravar: se o Asaas falhar, nada é gravado e o carrinho continua.
+  // cobrança é criada antes de gravar: se o Asaas falhar, nenhum pedido novo é gravado.
   async create(user: User, input: CheckoutInput, cpf?: string) {
     await rateLimitService.consume("checkoutPerUser", user.id);
 
@@ -190,6 +255,7 @@ export const orderService = {
     const delivery = await resolveDelivery(user.id, input);
     const totalInCents = quote.subtotalInCents + delivery.feeInCents;
     const customerId = await ensurePaymentCustomer(user, input.phone, cpf);
+    await replaceAwaitingOrders(user.id);
 
     const orderId = randomUUID();
     const orderNumber = await orderRepository.reserveNumber();
@@ -235,52 +301,17 @@ export const orderService = {
     }
   },
 
-  // Trocar a forma de pagamento ou tentar de novo. A tentativa pendente é apagada no Asaas antes:
-  // nunca ficam duas cobranças pagáveis. Se o Asaas não deixar apagar (já foi paga), para.
-  async retryPayment(user: User, code: string, method: PaymentMethod) {
-    await rateLimitService.consume("checkoutPerUser", user.id);
-    const order = await findOwnedOrder(user.id, code);
-    if (order.status !== "AWAITING_PAYMENT")
-      throw new OrderNotAwaitingPaymentError();
-    if (!user.asaasCustomerId) throw new CpfRequiredError();
-
-    const pending = order.payments.find(
-      (payment) => payment.status === "PENDING",
-    );
-    if (pending) {
-      const result = await getPaymentGateway().deleteCharge(
-        pending.asaasPaymentId,
-      );
-      if (result === "refused") throw new OrderNotAwaitingPaymentError();
-      await orderRepository.closePendingPayment(pending.id, "CANCELLED");
-    }
-
-    const charge = await createCharge(user, user.asaasCustomerId, {
-      orderId: order.id,
-      code,
-      method,
-      amountInCents: order.totalInCents,
-    });
-    try {
-      await orderRepository.addPayment(
-        order.id,
-        toPaymentAttempt(charge, method, order.totalInCents),
-      );
-    } catch (error) {
-      await discardCharge(charge.id);
-      // Duas trocas ao mesmo tempo: a outra já ocupou a vaga de tentativa pendente.
-      if (isUniqueViolation(error)) throw new OrderNotAwaitingPaymentError();
-      throw error;
-    }
-    return findOwnedOrder(user.id, code);
-  },
-
-  list(userId: string) {
+  async list(userId: string) {
+    const awaiting = await orderRepository.listAwaitingByUser(userId);
+    for (const order of awaiting) await expireIfOverdue(order);
     return orderRepository.listByUser(userId, ORDER_LIST_LIMIT);
   },
 
-  getByCode(userId: string, code: string) {
-    return findOwnedOrder(userId, code);
+  async getByCode(userId: string, code: string) {
+    const order = await findOwnedOrder(userId, code);
+    return (await expireIfOverdue(order))
+      ? findOwnedOrder(userId, code)
+      : order;
   },
 
   // Só no sandbox: pede ao Asaas para confirmar o Pix pendente. Não muda o status: quem marca o
@@ -290,7 +321,7 @@ export const orderService = {
     if (!gateway.isSandbox) throw new PaymentNotSimulatableError();
     await rateLimitService.consume("paymentSimulationPerUser", user.id);
 
-    const order = await findOwnedOrder(user.id, code);
+    const order = await orderService.getByCode(user.id, code);
     if (order.status !== "AWAITING_PAYMENT")
       throw new OrderNotAwaitingPaymentError();
     const pending = order.payments.find(

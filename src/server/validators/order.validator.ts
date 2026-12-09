@@ -26,10 +26,6 @@ export const createOrderSchema = z
     { path: ["addressId"] },
   );
 
-export const retryPaymentSchema = z.object({
-  paymentMethod: z.enum(PAYMENT_METHODS),
-});
-
 // Formato do código (DC-000123); o service confere se o pedido existe e é da pessoa.
 export const orderCodeSchema = z
   .string()

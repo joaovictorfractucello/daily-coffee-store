@@ -59,7 +59,16 @@ type Lookup =
   | { status: "error"; message: string }
   | { status: "done"; city: string; state: string; feeInCents: number | null };
 
-export function AddressForm({ address }: { address?: PublicAddress }) {
+type AddressFormProps = {
+  address?: PublicAddress;
+  // Para onde ir depois de salvar (ex.: voltar ao checkout). Sem isso, volta para a lista.
+  redirectTo?: string;
+};
+
+export function AddressForm({
+  address,
+  redirectTo = accountAddressesLink,
+}: AddressFormProps) {
   const router = useRouter();
   const [result, setResult] = useState<{ cep: string; lookup: Lookup }>();
   const [errorText, setErrorText] = useState<string | null>(null);
@@ -151,7 +160,7 @@ export function AddressForm({ address }: { address?: PublicAddress }) {
       : await apiRequest("POST", "/addresses", body);
 
     if (result.ok) {
-      router.push(accountAddressesLink);
+      router.push(redirectTo);
       router.refresh();
       return;
     }
@@ -264,7 +273,7 @@ export function AddressForm({ address }: { address?: PublicAddress }) {
       <button
         type="submit"
         disabled={isSubmitting || lookup.status !== "done" || outOfArea}
-        className="button button-accent mt-1 w-full cursor-pointer rounded-[999px] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:self-start"
+        className="button button-accent mt-1 w-full cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:self-start"
       >
         {isSubmitting ? copy.saving : copy.save}
       </button>

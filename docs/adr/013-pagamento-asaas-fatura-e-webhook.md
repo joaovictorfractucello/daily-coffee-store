@@ -32,3 +32,15 @@ O ADR 006 escolheu Pix e cartão pelo Asaas, com o cartão fora do nosso servido
 - **Ganha:** nenhum dado de cartão sob nossa responsabilidade; confirmação vinda de uma fonte que o navegador não controla; demo completa sem ninguém da loja agir.
 - **Perde:** o cliente sai do site para pagar com cartão, numa página com o visual do Asaas; no staging e no local, a volta depois do cartão é manual (só o domínio da produção está registrado); a produção recebe eventos dos testes do staging e precisa ignorá-los.
 - **Rever** se a página do Asaas prejudicar a conversão ou o visual: o caminho é um provedor com campos de cartão em iframe, num ADR novo.
+
+## Revisão (dez/2026): pagamento na tela do checkout, com prazo
+
+Pagar pela página do pedido parecia sair da compra, e o carrinho esvaziava antes do pagamento. Passa a valer o modelo dos apps de delivery:
+
+- **Pix numa tela própria do checkout** (`/finalizar/[code]`), que vira a confirmação. Continua sendo uma página com endereço, e não um modal: sobrevive à troca para o app do banco e à recarga.
+- **O carrinho só esvazia na confirmação.**
+- **Prazo de 5 minutos por pedido** e **um pedido aguardando por pessoa**. Cancelar sempre apaga a cobrança no Asaas antes; se ele recusar, vale o webhook.
+- **Sem agendador:** o prazo é aplicado quando o pedido é consultado ou quando a pessoa faz outro (ver SPEC §7).
+- Sai a troca de forma de pagamento dentro do pedido (`POST /api/orders/:code/payments`).
+
+O resto da decisão (fatura hospedada no cartão e webhook como única fonte do `PAID`) não muda.

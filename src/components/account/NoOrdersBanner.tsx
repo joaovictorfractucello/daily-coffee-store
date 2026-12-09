@@ -5,7 +5,7 @@ import { menuLink } from "@/lib/links";
 
 const copy = authCopy.account;
 
-// Mesmo estilo do banner da home: fundo café, texto claro e foto. Vira o último pedido na Etapa 6.
+// Mesmo estilo do banner da home: fundo café, texto claro e foto. Com pedidos, a conta mostra o último no lugar dele.
 export function NoOrdersBanner() {
   return (
     <section className="relative overflow-hidden rounded-[1.5rem] bg-dark px-5 py-6 text-light md:px-8 md:py-8">

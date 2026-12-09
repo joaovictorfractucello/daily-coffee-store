@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   cpfField,
   formatOrderCode,
+  formatOrderName,
   formatPhone,
   isValidCpf,
   parseOrderCode,
@@ -60,6 +61,7 @@ describe("formatPhone", () => {
 describe("order code", () => {
   it("formats the sequential number", () => {
     expect(formatOrderCode(123)).toBe("DC-000123");
+    expect(formatOrderName("DC-000123")).toBe("Pedido 123");
     expect(formatOrderCode(1234567)).toBe("DC-1234567");
   });
 

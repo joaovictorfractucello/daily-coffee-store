@@ -7,7 +7,7 @@ import {
   StateIllustration,
 } from "@/components/StateIllustration";
 import { cartPage } from "@/data/copy";
-import { countCartUnits, sumCartLines } from "@/lib/cart";
+import { sumCartLines } from "@/lib/cart";
 import { menuLink } from "@/lib/links";
 import type { PublicProduct } from "@/server/presenters/product.presenter";
 import { useCartHydrated, useCartStore } from "@/stores/cart-store";
@@ -15,6 +15,7 @@ import { CartLine } from "./CartLine";
 import { CartSummary } from "./CartSummary";
 import { CartSkeleton } from "./CartSkeleton";
 import { fetchCartQuote } from "./fetch-cart-quote";
+import { PendingPaymentBanner } from "./PendingPaymentBanner";
 
 type LoadedProducts = { key: string; byId: Map<string, PublicProduct> };
 
@@ -97,9 +98,11 @@ export function CartView() {
     })),
   );
 
+  // No celular, o espaço embaixo é o do botão preso e o da barra de navegação.
   return (
-    <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-start lg:gap-10">
+    <div className="grid grid-cols-1 gap-8 max-lg:pb-24 lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-start lg:gap-10">
       <div>
+        <PendingPaymentBanner />
         {showUnavailableNotice && <UnavailableNotice />}
         <ul>
           {lines.map(({ product, quantity }) => (
@@ -112,12 +115,15 @@ export function CartView() {
             />
           ))}
         </ul>
+        <Link
+          href={menuLink}
+          className="mx-auto mt-4 block w-fit px-3 py-1.5 text-xs font-semibold text-ink-soft transition-colors duration-150 hover:text-ink lg:mx-0 lg:px-0"
+        >
+          {cartPage.continueShopping}
+        </Link>
       </div>
 
-      <CartSummary
-        subtotalInCents={subtotalInCents}
-        itemCount={countCartUnits(items)}
-      />
+      <CartSummary subtotalInCents={subtotalInCents} />
     </div>
   );
 }
@@ -142,6 +148,7 @@ function EmptyCart({
     <div
       className={`flex flex-col items-center py-12 text-center ${emptyStateScreenClass.short}`}
     >
+      <PendingPaymentBanner />
       {showUnavailableNotice && <UnavailableNotice />}
       <StateIllustration name="cartEmpty" />
       <p className="mt-4 text-lg font-bold">{cartPage.emptyTitle}</p>

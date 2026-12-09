@@ -54,7 +54,7 @@ export const images = {
 
 // Cor do botão principal do hero em cada foto (muda junto com a troca de imagem), perto do sabor e
 // viva o bastante para se destacar do fundo da foto. O texto passa no contraste AA (mínimo 4,5:1):
-// chocolate 4,9, caramelo 3,4 (escolha do cliente: mais claro, abaixo do 4,5 recomendado; para passar, use #A8630F) e morango 5,3.
+// chocolate 14, caramelo 3,4 (escolha do cliente: mais claro, abaixo do 4,5 recomendado; para passar, use #A8630F) e morango 5,3.
 export type HeroPhoto = ImageAsset & {
   cta: { background: string; text: string };
 };
@@ -68,7 +68,7 @@ export const heroPhotos: HeroPhoto[] = [
     width: 2560,
     height: 1430,
     sizes: "100vw",
-    cta: { background: "#8F5C33", text: "#F6EEE4" },
+    cta: { background: "#2A1D16", text: "#F6EEE4" },
   },
   {
     file: "/images/hero/caramel.webp",

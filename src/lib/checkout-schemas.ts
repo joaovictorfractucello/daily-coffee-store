@@ -62,6 +62,11 @@ export function formatOrderCode(orderNumber: number): string {
   return `DC-${String(orderNumber).padStart(6, "0")}`;
 }
 
+// Nome do pedido na tela e na fatura: "DC-000123" → "Pedido 123". O código completo fica na URL e na API.
+export function formatOrderName(code: string): string {
+  return `Pedido ${parseOrderCode(code) ?? code}`;
+}
+
 // "DC-000123" (ou "dc-123") → 123. Devolve null para qualquer outra coisa.
 export function parseOrderCode(code: string): number | null {
   const match = /^DC-(\d{1,9})$/i.exec(code.trim());

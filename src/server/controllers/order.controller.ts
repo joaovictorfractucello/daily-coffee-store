@@ -8,7 +8,6 @@ import type { ValidSession } from "@/server/services/session.service";
 import {
   createOrderSchema,
   orderCodeSchema,
-  retryPaymentSchema,
 } from "@/server/validators/order.validator";
 import { parseInput } from "@/server/validators/parse-input";
 import { readJsonBody } from "./read-json-body";
@@ -61,23 +60,6 @@ export const orderController = {
       await readCode(context),
     );
     return Response.json({ order: presentOrder(order) }, { headers: noStore });
-  },
-
-  async retryPayment(
-    request: Request,
-    context: OrderRouteContext,
-    { user }: ValidSession,
-  ): Promise<Response> {
-    const code = await readCode(context);
-    const { paymentMethod } = parseInput(
-      retryPaymentSchema,
-      await readJsonBody(request),
-    );
-    const order = await orderService.retryPayment(user, code, paymentMethod);
-    return Response.json(
-      { order: presentOrder(order) },
-      { status: 201, headers: noStore },
-    );
   },
 
   async simulatePayment(

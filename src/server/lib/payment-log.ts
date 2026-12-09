@@ -3,6 +3,8 @@ import "server-only";
 export type PaymentLogEvent =
   | "order_paid"
   | "order_cancelled"
+  // O prazo venceu, mas o Asaas não respondeu: o pedido é cancelado na próxima consulta.
+  | "order_expiry_failed"
   // Evento recebido e deixado de lado (fora de ordem, valor diferente, tipo não tratado...).
   | "webhook_ignored"
   // Segunda cobrança paga para um pedido já pago: precisa de estorno manual.

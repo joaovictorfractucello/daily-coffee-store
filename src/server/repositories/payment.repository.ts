@@ -46,6 +46,24 @@ async function moveOrderStatus(
   return true;
 }
 
+// Encerra a tentativa pendente e cancela o pedido que aguardava por ela. A cobrança já precisa ter
+// sido apagada no Asaas. O pedido é cancelado mesmo sem tentativa pendente: o aviso
+// PAYMENT_DELETED do próprio Asaas pode chegar antes e já ter fechado a tentativa.
+async function closeAttemptAndCancelOrder(
+  transaction: TransactionClient,
+  orderId: string,
+  attemptStatus: "EXPIRED" | "CANCELLED",
+) {
+  await transaction.payment.updateMany({
+    where: { orderId, status: "PENDING" },
+    data: { status: attemptStatus, openSlot: null },
+  });
+  return moveOrderStatus(transaction, orderId, {
+    from: "AWAITING_PAYMENT",
+    to: "CANCELLED",
+  });
+}
+
 export const paymentRepository = {
   findByAsaasId(asaasPaymentId: string) {
     return prisma.payment.findUnique({
@@ -125,8 +143,16 @@ export const paymentRepository = {
     });
   },
 
-  // Cobrança removida (por nós, ao trocar a forma de pagamento, ou no painel do Asaas): só a
-  // tentativa muda. O pedido continua aguardando e pode ganhar outra tentativa.
+  // Cancelamento decidido por nós (prazo de pagamento ou pedido substituído), sem evento do Asaas.
+  // Devolve false se o pedido já não estava aguardando.
+  cancelAwaitingOrder(orderId: string, attemptStatus: "EXPIRED" | "CANCELLED") {
+    return prisma.$transaction((transaction) =>
+      closeAttemptAndCancelOrder(transaction, orderId, attemptStatus),
+    );
+  },
+
+  // Cobrança removida (por nós ou no painel do Asaas): só a tentativa muda. Se o pedido continuar
+  // aguardando, o prazo de pagamento o cancela.
   recordDeleted(event: WebhookEventRecord, paymentId: string) {
     return prisma.$transaction(async (transaction) => {
       if (!(await recordEvent(transaction, event))) return { duplicate: true };

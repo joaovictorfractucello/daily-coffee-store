@@ -110,19 +110,11 @@ export const orderRepository = {
     });
   },
 
-  addPayment(orderId: string, payment: NewPaymentAttempt) {
-    return prisma.payment.create({ data: { ...payment, orderId } });
-  },
-
-  // Tira a tentativa da vaga de "pendente" com confere-e-troca: só muda se ainda estava pendente.
-  async closePendingPayment(
-    paymentId: string,
-    status: "CANCELLED" | "EXPIRED",
-  ): Promise<boolean> {
-    const { count } = await prisma.payment.updateMany({
-      where: { id: paymentId, status: "PENDING" },
-      data: { status, openSlot: null },
+  // Pedidos da pessoa ainda sem pagamento, com as tentativas: usado pelo prazo e pela substituição.
+  listAwaitingByUser(userId: string) {
+    return prisma.order.findMany({
+      where: { userId, status: "AWAITING_PAYMENT" },
+      include: { payments: true },
     });
-    return count === 1;
   },
 };

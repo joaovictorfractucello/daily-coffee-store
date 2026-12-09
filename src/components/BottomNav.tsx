@@ -3,40 +3,18 @@
 import { BookOpen, House, Receipt, User } from "@phosphor-icons/react/ssr";
 import Link from "next/link";
 import { HomeLink } from "@/components/HomeLink";
-import type { ComponentType } from "react";
 import { usePathname } from "next/navigation";
 import { bottomNavCopy } from "@/data/copy";
-import { accountLink, menuLink, signInLink, signUpLink } from "@/lib/links";
+import {
+  accountLink,
+  accountOrdersLink,
+  menuLink,
+  signInLink,
+  signUpLink,
+} from "@/lib/links";
 
 const itemClass =
   "flex min-h-14 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-semibold transition-[color,scale] duration-200 active:scale-95";
-
-function ComingSoonItem({
-  label,
-  icon: Icon,
-}: {
-  label: string;
-  icon: ComponentType<{
-    size?: number;
-    "aria-hidden"?: "true";
-  }>;
-}) {
-  return (
-    <button
-      type="button"
-      aria-disabled="true"
-      title={bottomNavCopy.comingSoon}
-      className={`${itemClass} cursor-default text-ink-soft`}
-    >
-      <Icon aria-hidden="true" size={24} />
-      {label}
-      <span className="sr-only">
-        {" "}
-        ({bottomNavCopy.comingSoon.toLowerCase()})
-      </span>
-    </button>
-  );
-}
 
 // Mesma barra, sem links, enquanto o BottomNav espera o caminho da página (usePathname precisa de Suspense).
 export function BottomNavFallback() {
@@ -52,9 +30,13 @@ export function BottomNav() {
   const pathname = usePathname();
   const onMenu = pathname.startsWith(menuLink);
   const onHome = pathname === "/";
-  const onAccount = [accountLink, signInLink, signUpLink].some((link) =>
-    pathname.startsWith(link),
-  );
+  const onOrders = pathname.startsWith(accountOrdersLink);
+  // "Pedidos" tem aba própria: dentro dela, "Perfil" não fica marcado.
+  const onAccount =
+    !onOrders &&
+    [accountLink, signInLink, signUpLink].some((link) =>
+      pathname.startsWith(link),
+    );
 
   return (
     <nav
@@ -90,7 +72,19 @@ export function BottomNav() {
           </Link>
         </li>
         <li className="contents">
-          <ComingSoonItem label={bottomNavCopy.orders} icon={Receipt} />
+          {/* Sem sessão, a lista leva ao login e volta para cá depois. */}
+          <Link
+            href={accountOrdersLink}
+            aria-current={onOrders ? "page" : undefined}
+            className={`${itemClass} ${onOrders ? "text-accent" : "text-ink-soft"}`}
+          >
+            <Receipt
+              aria-hidden="true"
+              size={24}
+              weight={onOrders ? "fill" : "regular"}
+            />
+            {bottomNavCopy.orders}
+          </Link>
         </li>
         <li className="contents">
           {/* Sem sessão, a /conta leva ao login e volta para cá depois. */}

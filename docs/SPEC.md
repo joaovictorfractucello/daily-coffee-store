@@ -7,7 +7,7 @@
  
 ## 1. Visão geral
  
-E-commerce da **Daily Coffee**, cafeteria fictícia na Vila Mariana (São Paulo).
+E-commerce da **Daily Coffee**, cafeteria fictícia na Vila Clementino (São Paulo).
 O projeto nasce da landing page já existente (`daily-coffee-cafeteria.vercel.app`), que será clonada e usada como base visual e como **home** da loja.
  
 **Objetivo:** projeto de portfólio para apresentar a clientes e recrutadores.
@@ -43,13 +43,15 @@ Apesar de fictício, **deve ser pensado como um produto real**: regras de negóc
 - **Quantidade por item: de 1 a 99** (`src/lib/quantity.ts`, a mesma constante na tela e no servidor). Adicionar um produto que já está no carrinho soma as quantidades, até 99.
 - **Conferência no servidor:** `POST /api/cart/quote` recebe `{ items: [{ productId, quantity }] }` (até 50 itens), devolve os produtos com o preço do banco, o total de cada item, o subtotal e os ids indisponíveis (desativados ou inexistentes), que a tela tira do carrinho com aviso. Regra em `cartService.quote`, reaproveitada pelo checkout na Etapa 6.
 - **Página `/carrinho`:** itens com foto, preço, quantidade editável e botão de remover; subtotal; a taxa de entrega aparece só no checkout. Página com `noindex`.
+- **O carrinho só esvazia quando o pagamento é confirmado.** Ao pagar, o navegador guarda um marcador do pedido (`code` e `payBy`); enquanto ele existir, o carrinho mostra "Pedido 123 aguardando pagamento · Continuar pagamento". Na confirmação saem do carrinho as quantidades daquele pedido; no cancelamento, nada sai.
 ### Status do pedido
 Máquina de estados: cada status só pode avançar para os permitidos. Regras no service, com testes unitários.
  
 | Transição | Quem faz |
 |---|---|
 | Aguardando pagamento → Pago | Sistema (webhook do Asaas) |
-| Aguardando pagamento → Cancelado (pagamento expirou) | Sistema (webhook do Asaas) |
+| Aguardando pagamento → Cancelado (passou o prazo de 5 min, ou a pessoa fez um pedido novo) | Sistema |
+| Aguardando pagamento → Cancelado (cobrança vencida ou removida no Asaas) | Sistema (webhook do Asaas) |
 | Pago → Em preparo | Admin |
 | Em preparo → Saiu para entrega / Pronto para retirada | Admin |
 | Saiu para entrega / Pronto para retirada → Entregue | Admin |
@@ -68,6 +70,8 @@ O admin **não** marca pedidos como pagos e **não** cancela pedidos já pagos n
 - Lista de "dispositivos conectados" com opção de encerrar cada sessão
 - **Rastreio do pedido em tempo real** no mapa (referência: [Ai Food Delivery – Order & Profile](https://dribbble.com/shots/27602994-Ai-Food-Delivery-Mobile-App-Order-Profile-Page)). Fora do MVP: a linha de status do pedido (Etapa 6) cobre o essencial
 - **Ilustrações e ícones próprios** (gerados com IA) para estados vazios e detalhes do site: criar na hora em que cada tela precisar, não antes
+- **Avatar de perfil escolhido de uma galeria** (como na Netflix): a pessoa escolhe entre avatares criados pela loja, sem upload de foto. Sem upload, não há moderação, armazenamento nem validação de arquivo. O usuário guarda só o identificador do avatar (enum ou lista fixa no código, validado no servidor); sem escolha, fica a inicial do nome
+- **Parcelamento no cartão** (candidato a entrar ainda no MVP). A escolha de parcelas vem do nosso checkout (seletor "1x, 2x, 3x…" ao escolher cartão); a cobrança é criada parcelada no Asaas. Pontos a decidir: máximo de parcelas e valor mínimo por parcela; quem paga os juros (loja absorve ou repassa, o que muda o total); como o Asaas envia o webhook de cobrança parcelada (um evento por parcela ou um só), o que muda a regra de "pedido pago" e precisa ser confirmado no sandbox. O servidor valida e calcula as parcelas, nunca a tela
 ---
  
 ## 3. Stack
@@ -239,13 +243,12 @@ A autenticação foi desenhada a partir dos ataques, não das telas. Detalhes em
 ## 6. Entrega e retirada
  
 - O cliente escolhe **entrega** ou **retirada no balcão** no checkout (Etapa 6).
-- **Área de entrega:** cidade de São Paulo e as 7 cidades do ABC. A loja fica na Vila Mariana.
+- **Área de entrega:** cidade de São Paulo e as 7 cidades do ABC. A loja fica na Vila Clementino.
 - A **taxa de entrega é por cidade** ([ADR 012](adr/012-taxa-de-entrega-por-cidade.md)), cadastrada pelo admin (pelo seed até a Etapa 7).
 - O CEP preenche o endereço via **ViaCEP**, consultado **só pelo servidor**. A cidade e a UF que valem são as do ViaCEP, nunca as enviadas pela tela.
 - **Fora da área:** o endereço não é salvo e a tela oferece a retirada no balcão.
 - **Endereços salvos** ficam na conta (`/conta/enderecos`): até 10 por pessoa, um padrão. Cada um tem um apelido, como nos apps de entrega: Casa, Trabalho ou Outro (com nome livre opcional). "Outro" sem nome mostra a rua como título.
-- **Resumo do carrinho:** com o CEP calculado e dentro da área, a taxa entra como linha e aparece o **total estimado**. O valor que vale é o do checkout, calculado no servidor.
-- **No carrinho**, "Calcular entrega" mostra a taxa pelo CEP, sem login. É só estimativa: o total do carrinho continua sendo o subtotal, e a escolha acontece no checkout.
+- **Resumo do carrinho** (revisto na Etapa 6): sem cálculo de CEP. A linha Entrega diz "Calculada ao finalizar" e o total é o dos produtos; a taxa aparece no checkout, calculada no servidor. O `GET /api/delivery/quote` continua em uso no cadastro de endereço.
 Motivo: produtos de cafeteria (bebidas, salgados) não são enviados por transportadora. A entrega é local, como em uma cafeteria real.
  
 ---
@@ -256,7 +259,10 @@ Motivo: produtos de cafeteria (bebidas, salgados) não são enviados por transpo
 - Formas de pagamento: **Pix e cartão de crédito**. Sem boleto (leva dias para compensar, incompatível com pedido de cafeteria).
 - **CPF não é salvo no banco.** É pedido no primeiro checkout e enviado ao Asaas para criar o cliente; guardamos só o `asaasCustomerId`. CPF nunca vai para logs.
 - **Dados de cartão não passam pelo nosso servidor** (padrão PCI): pagamento com cartão na **fatura hospedada do Asaas** (`invoiceUrl`), com o logo e as cores da loja. O Asaas não oferece campos de cartão em iframe ([ADR 013](adr/013-pagamento-asaas-fatura-e-webhook.md)).
-- **Pix na página do pedido** (`/conta/pedidos/[code]`): QR, copia e cola e prazo; a página consulta o status sozinha até virar "Pago".
+- **Pagamento dentro do checkout** (`/finalizar/[code]`): Pix com QR, copia e cola e cronômetro, ou o link da fatura do cartão. A tela consulta o status sozinha e vira a confirmação animada quando o pagamento entra. A página do pedido só aponta para ela.
+- **Cada pedido tem 5 minutos para ser pago** (`src/lib/payment-window.ts`). O prazo é aplicado por nós, porque o Asaas não vence cobrança em minutos: apaga a cobrança no Asaas e cancela o pedido. Se o Asaas recusar a remoção (já foi paga), o pedido espera o webhook.
+- **Um pedido aguardando pagamento por pessoa:** pagar de novo cancela o anterior antes de criar a cobrança nova; se o anterior já foi pago, o novo é recusado (`409 PAYMENT_IN_PROGRESS`). Trocar a forma de pagamento é voltar ao checkout.
+- **Atalho consciente (sem agendador):** o prazo é aplicado quando alguém consulta o pedido ou cria outro. Se ninguém olhar, a cobrança segue pagável até o vencimento no Asaas (fim do dia) e o webhook cancela. Prazo exato pede um agendador a cada minuto: vale quando houver volume real.
 - A confirmação do pagamento **vem sempre pelo webhook** do Asaas. O front-end nunca decide se um pedido foi pago.
 - O webhook deve ser **idempotente**: receber o mesmo aviso duas vezes não pode processar o pedido duas vezes. Responde 200 para tudo, menos falha passageira: o Asaas pausa a fila depois de 15 respostas diferentes de 200.
 - **Sandbox em todos os ambientes**, inclusive produção, numa **conta só**: cada ambiente cadastra o próprio webhook (com token próprio) e ignora as cobranças que não estão no seu banco.
@@ -418,7 +424,7 @@ Cada etapa é planejada em detalhe antes de começar, em `docs/etapas/` (ver se�
 3. **Carrinho**
 4. **Autenticação**: cadastro, login, sessão, verificação de e-mail, recuperação de senha, Google
 5. **Entrega e retirada**: cidades atendidas e taxas, endereços salvos com ViaCEP, cálculo de entrega no carrinho
-6. **Checkout e pagamento**: checkout (`/finalizar`) com entrega ou retirada, pedido, Asaas sandbox (Pix na página do pedido, cartão na fatura do Asaas), webhook, "Meus pedidos"
+6. **Checkout e pagamento**: checkout (`/finalizar`) com entrega ou retirada, pedido, Asaas sandbox (Pix na tela de pagamento do checkout, cartão na fatura do Asaas), webhook, "Meus pedidos"
 7. **Painel administrativo**: produtos, cidades atendidas, pedidos e status; 2FA por app autenticador (TOTP) obrigatório para `ADMIN`; acesso do `DEMO_ADMIN`
 8. **Polimento**: e-mails de pedido, revisão de segurança (CSP e cabeçalhos: HSTS, `nosniff`, `frame-ancestors`, `Permissions-Policy`), página de política de privacidade (`/privacidade`, LGPD) e publicação do app do Google (marca e política na tela de consentimento; o login pelo Google já é aberto a qualquer pessoa mesmo em modo Teste, ver etapa 4), documentação final
 ---

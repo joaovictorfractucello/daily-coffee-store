@@ -7,6 +7,7 @@ import type {
 } from "@/generated/prisma/client";
 import { formatCep } from "@/lib/address-schemas";
 import { formatOrderCode } from "@/lib/checkout-schemas";
+import { paymentDeadline } from "@/lib/payment-window";
 
 type OrderWithDetails = Order & {
   items: OrderItem[];
@@ -61,6 +62,8 @@ export const presentOrder = (order: OrderWithDetails) => ({
   totalInCents: order.totalInCents,
   createdAt: order.createdAt.toISOString(),
   paidAt: order.paidAt?.toISOString() ?? null,
+  // Até quando o pedido pode ser pago; só importa enquanto aguarda pagamento.
+  payBy: paymentDeadline(order.createdAt).toISOString(),
   deliveryAddress: presentDeliveryAddress(order),
   items: order.items.map((item) => ({
     productId: item.productId,
