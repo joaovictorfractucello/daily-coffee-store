@@ -1776,11 +1776,476 @@
           }
         }
       ]
+    },
+    {
+      "name": "Pedidos e pagamento",
+      "description": "Pedidos do próprio usuário e o webhook do Asaas. Precisa de login (rode POST /auth/login antes, porque a pasta Autenticação termina com logout). Os pedidos são de retirada com Pix, então não precisam de endereço. O primeiro pedido da conta exige o campo cpf (use um CPF de teste válido): sem ele a resposta é 422 CPF_REQUIRED. Só existe um pedido aguardando pagamento por pessoa: criar outro cancela o anterior, e cada pedido vence 5 minutos depois de criado. A variável orderCode é preenchida pelos POST /orders. Atenção: em staging e produção isto cria pedidos de verdade no banco (sandbox do Asaas, sem cobrança real).",
+      "item": [
+        {
+          "name": "POST /orders (retirada com Pix)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Os ids mudam entre bancos: busca o id e o preço do Espresso antes de montar o pedido.",
+                  "pm.sendRequest(pm.variables.replaceIn(\"{{baseUrl}}/products/espresso\"), (error, response) => {",
+                  "  if (error) throw error;",
+                  "  const espresso = response.json();",
+                  "  pm.variables.set(\"espressoId\", espresso.id);",
+                  "  pm.variables.set(\"espressoPrice\", espresso.priceInCents);",
+                  "});",
+                  "// Uma chave nova por checkout, como a tela faz (crypto.randomUUID).",
+                  "pm.collectionVariables.set(\"checkoutKey\", pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responde 201\", () => pm.response.to.have.status(201));",
+                  "const { order } = pm.response.json();",
+                  "pm.test(\"código no formato DC-000123\", () => pm.expect(order.code).to.match(/^DC-\\d{6,}$/));",
+                  "pm.test(\"aguardando pagamento\", () => pm.expect(order.status).to.eql(\"AWAITING_PAYMENT\"));",
+                  "pm.test(\"retirada sem taxa, total calculado no servidor\", () => { const price = Number(pm.variables.get(\"espressoPrice\")); pm.expect(order.deliveryFeeInCents).to.eql(0); pm.expect(order.totalInCents).to.eql(price * 2); });",
+                  "pm.test(\"resposta sem campos internos\", () => { pm.expect(order).to.not.have.property(\"userId\"); pm.expect(order).to.not.have.property(\"checkoutKey\"); });",
+                  "pm.collectionVariables.set(\"orderCode\", pm.response.json().order.code);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"productId\": \"{{espressoId}}\",\n      \"quantity\": 2\n    }\n  ],\n  \"fulfillmentType\": \"PICKUP\",\n  \"phone\": \"(11) 98765-4321\",\n  \"paymentMethod\": \"PIX\",\n  \"checkoutKey\": \"{{checkoutKey}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Cria o pedido e a cobrança Pix no Asaas. Se for o primeiro pedido da conta, acrescente \"cpf\" ao corpo (CPF de teste válido). O CPF vai só ao Asaas: nunca é salvo nem aparece em log. Limite: 10 a cada 15 minutos por pessoa."
+          }
+        },
+        {
+          "name": "POST /orders (mesma checkoutKey devolve o mesmo pedido)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Os ids mudam entre bancos: busca o id e o preço do Espresso antes de montar o pedido.",
+                  "pm.sendRequest(pm.variables.replaceIn(\"{{baseUrl}}/products/espresso\"), (error, response) => {",
+                  "  if (error) throw error;",
+                  "  const espresso = response.json();",
+                  "  pm.variables.set(\"espressoId\", espresso.id);",
+                  "  pm.variables.set(\"espressoPrice\", espresso.priceInCents);",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responde 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"é o mesmo pedido, sem cobrança nova\", () => pm.expect(pm.response.json().order.code).to.eql(pm.collectionVariables.get(\"orderCode\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"productId\": \"{{espressoId}}\",\n      \"quantity\": 2\n    }\n  ],\n  \"fulfillmentType\": \"PICKUP\",\n  \"phone\": \"(11) 98765-4321\",\n  \"paymentMethod\": \"PIX\",\n  \"checkoutKey\": \"{{checkoutKey}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Clique duplo em Pagar: a mesma checkoutKey não cria um segundo pedido e não cancela o primeiro."
+          }
+        },
+        {
+          "name": "POST /orders (ignora preço, total e status enviados)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Os ids mudam entre bancos: busca o id e o preço do Espresso antes de montar o pedido.",
+                  "pm.sendRequest(pm.variables.replaceIn(\"{{baseUrl}}/products/espresso\"), (error, response) => {",
+                  "  if (error) throw error;",
+                  "  const espresso = response.json();",
+                  "  pm.variables.set(\"espressoId\", espresso.id);",
+                  "  pm.variables.set(\"espressoPrice\", espresso.priceInCents);",
+                  "});",
+                  "// Uma chave nova por checkout, como a tela faz (crypto.randomUUID).",
+                  "pm.collectionVariables.set(\"checkoutKey\", pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responde 201\", () => pm.response.to.have.status(201));",
+                  "const { order } = pm.response.json();",
+                  "pm.test(\"total calculado no servidor\", () => { const price = Number(pm.variables.get(\"espressoPrice\")); pm.expect(order.subtotalInCents).to.eql(price * 2); pm.expect(order.totalInCents).to.eql(price * 2); });",
+                  "pm.test(\"status não vem do cliente\", () => pm.expect(order.status).to.eql(\"AWAITING_PAYMENT\"));",
+                  "pm.collectionVariables.set(\"orderCode\", pm.response.json().order.code);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"productId\": \"{{espressoId}}\",\n      \"quantity\": 2\n    }\n  ],\n  \"fulfillmentType\": \"PICKUP\",\n  \"phone\": \"(11) 98765-4321\",\n  \"paymentMethod\": \"PIX\",\n  \"checkoutKey\": \"{{checkoutKey}}\",\n  \"totalInCents\": 1,\n  \"subtotalInCents\": 1,\n  \"status\": \"PAID\",\n  \"userId\": \"outra-pessoa\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Mass assignment: o Zod descarta o que não está na lista. Este pedido cancela o anterior (um aguardando por pessoa) e passa a ser o orderCode das próximas requisições."
+          }
+        },
+        {
+          "name": "POST /orders (sem itens, 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"código INVALID_INPUT\", () => pm.expect(pm.response.json().error.code).to.eql(\"INVALID_INPUT\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [],\n  \"fulfillmentType\": \"PICKUP\",\n  \"phone\": \"(11) 98765-4321\",\n  \"paymentMethod\": \"PIX\",\n  \"checkoutKey\": \"{{$guid}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /orders (entrega sem endereço, 400)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Os ids mudam entre bancos: busca o id e o preço do Espresso antes de montar o pedido.",
+                  "pm.sendRequest(pm.variables.replaceIn(\"{{baseUrl}}/products/espresso\"), (error, response) => {",
+                  "  if (error) throw error;",
+                  "  const espresso = response.json();",
+                  "  pm.variables.set(\"espressoId\", espresso.id);",
+                  "  pm.variables.set(\"espressoPrice\", espresso.priceInCents);",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"código INVALID_INPUT\", () => pm.expect(pm.response.json().error.code).to.eql(\"INVALID_INPUT\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"productId\": \"{{espressoId}}\",\n      \"quantity\": 2\n    }\n  ],\n  \"fulfillmentType\": \"DELIVERY\",\n  \"phone\": \"(11) 98765-4321\",\n  \"paymentMethod\": \"PIX\",\n  \"checkoutKey\": \"{{$guid}}\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET /orders",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responde 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"lista o pedido criado\", () => pm.expect(pm.response.json().orders.map((order) => order.code)).to.include(pm.collectionVariables.get(\"orderCode\")));",
+                  "pm.test(\"resumo sem itens nem endereço\", () => { const [first] = pm.response.json().orders; pm.expect(first).to.have.property(\"itemCount\"); pm.expect(first).to.not.have.property(\"items\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Só os pedidos de quem está logado, do mais novo para o mais antigo."
+          }
+        },
+        {
+          "name": "GET /orders/:code",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responde 200\", () => pm.response.to.have.status(200));",
+                  "const { order } = pm.response.json();",
+                  "pm.test(\"é o pedido pedido\", () => pm.expect(order.code).to.eql(pm.collectionVariables.get(\"orderCode\")));",
+                  "pm.test(\"prazo de pagamento em data ISO\", () => pm.expect(Number.isNaN(Date.parse(order.payBy))).to.be.false);",
+                  "pm.test(\"Pix com QR Code enquanto aguarda\", () => { pm.expect(order.payment.method).to.eql(\"PIX\"); pm.expect(order.payment.pix).to.have.property(\"payload\"); });",
+                  "pm.test(\"resposta sem ids do Asaas nem userId\", () => { pm.expect(order).to.not.have.property(\"userId\"); pm.expect(JSON.stringify(order)).to.not.include(\"asaas\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderCode}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{orderCode}}"
+              ]
+            },
+            "description": "Passado o prazo de 5 minutos, a consulta apaga a cobrança no Asaas e devolve o pedido já CANCELLED. O código aceita DC-000123 em maiúsculas ou minúsculas."
+          }
+        },
+        {
+          "name": "GET /orders/:code (inexistente, 404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responde 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"código ORDER_NOT_FOUND\", () => pm.expect(pm.response.json().error.code).to.eql(\"ORDER_NOT_FOUND\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/orders/DC-999999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "DC-999999999"
+              ]
+            },
+            "description": "Pedido de outra pessoa responde igual (404, nunca 403), para não revelar que ele existe."
+          }
+        },
+        {
+          "name": "GET /orders/:code (formato inválido, 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responde 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"código INVALID_INPUT\", () => pm.expect(pm.response.json().error.code).to.eql(\"INVALID_INPUT\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/orders/pedido-1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "pedido-1"
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST /orders/:code/simulate-payment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responde 202\", () => pm.response.to.have.status(202));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/orders/{{orderCode}}/simulate-payment",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                "{{orderCode}}",
+                "simulate-payment"
+              ]
+            },
+            "description": "Só no sandbox (404 se a chave do Asaas não for de sandbox). Pede ao Asaas para confirmar o Pix; quem marca PAID é o webhook, então repita GET /orders/:code alguns segundos depois e o status vira PAID. Limite: 10 por hora por pessoa."
+          }
+        },
+        {
+          "name": "POST /webhooks/asaas (sem token, 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"responde 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"evt_postman\",\n  \"event\": \"PAYMENT_RECEIVED\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/webhooks/asaas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "webhooks",
+                "asaas"
+              ]
+            },
+            "description": "O webhook exige o cabeçalho asaas-access-token com o token do ambiente. Sem ele, ninguém consegue marcar um pedido como pago. O teste com o token certo fica de fora de propósito: o token é segredo e não entra na collection."
+          }
+        }
+      ]
     }
   ],
   "variable": [
     {
       "key": "addressId",
+      "value": ""
+    },
+    {
+      "key": "orderCode",
+      "value": ""
+    },
+    {
+      "key": "checkoutKey",
       "value": ""
     }
   ]
