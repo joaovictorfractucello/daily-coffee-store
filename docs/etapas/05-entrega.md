@@ -1,7 +1,7 @@
 # Etapa 5 — Entrega e retirada
 
 > Local no repositório: `docs/etapas/05-entrega.md`
-> Status: **em andamento** (código pronto; falta staging e release)
+> Status: **concluída** (em produção desde a release do PR #25; o checklist no staging não foi registrado)
 
 ---
 
@@ -103,7 +103,7 @@ Limites de tentativas (`429` com `Retry-After`): cotação, 30 por minuto por IP
 
 # Parte 2 — Registro
 
-> Preenchida com o que já foi feito. Falta: checklist no staging e release. As cidades entram em produção sozinhas: o build da Vercel roda `migrate deploy` e `db seed` (decisão da Etapa 2).
+> Preenchida com o que foi feito. A etapa foi para a `main` no PR #25 e está em produção. Não ficou registrado o checklist no staging. As cidades entram em produção sozinhas: o build da Vercel roda `migrate deploy` e `db seed` (decisão da Etapa 2).
 
 ## O que mudou em relação ao plano
 
