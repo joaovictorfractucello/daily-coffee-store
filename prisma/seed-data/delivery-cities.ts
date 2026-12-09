@@ -1,7 +1,7 @@
 import type { Prisma } from "../../src/generated/prisma/client";
 
 // Área de entrega (ADR 012): cidade de São Paulo e as 7 cidades do ABC. A taxa sobe com a distância
-// da loja (Vila Mariana). Nomes exatamente como o ViaCEP devolve.
+// da loja (Vila Clementino). Nomes exatamente como o ViaCEP devolve.
 export const seedDeliveryCities: Prisma.DeliveryCityCreateInput[] = [
   { name: "São Paulo", state: "SP", deliveryFeeInCents: 600 },
   { name: "São Caetano do Sul", state: "SP", deliveryFeeInCents: 800 },

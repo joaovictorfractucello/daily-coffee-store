@@ -54,7 +54,7 @@ export const site: SiteConfig = {
   // 450 foi inventado. Num cliente real, troque por todo o endereço do café.
   address: {
     street: "Rua Capitão Macedo, 450",
-    neighborhood: "Vila Mariana",
+    neighborhood: "Vila Clementino",
     city: "São Paulo",
     state: "SP",
   },
@@ -86,5 +86,5 @@ export const site: SiteConfig = {
   mapEmbedUrl: process.env.NEXT_PUBLIC_MAP_EMBED_URL ?? "",
   // EXEMPLO: só a rua, para o mapa não apontar para um comércio real que tenha o número inventado.
   // Apague (deixe "") num cliente real, para o mapa e o "Como chegar" usarem o endereço completo.
-  mapSearch: "Rua Capitão Macedo, Vila Mariana, São Paulo, SP",
+  mapSearch: "Rua Capitão Macedo, Vila Clementino, São Paulo, SP",
 };

@@ -1,6 +1,6 @@
 # Daily Coffee — E-commerce
 
-E-commerce de uma cafeteria fictícia na Vila Mariana (São Paulo), construído como **projeto de portfólio**, mas tratado como produto real: regras de negócio coerentes, segurança, tratamento de erros, testes e documentação.
+E-commerce de uma cafeteria fictícia na Vila Clementino (São Paulo), construído como **projeto de portfólio**, mas tratado como produto real: regras de negócio coerentes, segurança, tratamento de erros, testes e documentação.
 
 > Todos os dados (nome, endereço, telefone, preços, cardápio) são fictícios. O endereço usa uma rua real só para o mapa funcionar.
 
