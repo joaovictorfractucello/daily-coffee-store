@@ -1,7 +1,7 @@
 # Etapa 2 — Catálogo
 
 > Local no repositório: `docs/etapas/02-catalogo.md`
-> Status: **em andamento**
+> Status: **concluída** (em produção; o checklist manual não foi registrado na época)
 
 ---
 
@@ -14,7 +14,7 @@ Levar o catálogo para o banco: tabela `Product`, primeira migration, seed com o
 ## Escopo
 
 - Modelo `Product` (com o campo novo `isFeatured`) e migration
-- Seed idempotente com 17 produtos em 4 categorias, rodando no build da Vercel
+- Seed idempotente com 18 produtos em 4 categorias (eram 17; o Frappé de Oreo entrou depois), rodando no build da Vercel
 - API: `GET /api/products` (filtros por categoria e destaque) e `GET /api/products/:slug`
 - Home: seção "Mais pedidos" lendo os destaques do banco
 - Página `/cardapio` (todas as categorias), `/cardapio/<categoria>` (uma categoria, em grade) e página de produto `/cardapio/[slug]`
@@ -45,7 +45,7 @@ Levar o catálogo para o banco: tabela `Product`, primeira migration, seed com o
 | Navegação do celular: barra fixa embaixo (Início, Cardápio, Pedidos, Perfil), sem menu hambúrguer | Pedidos e Perfil ficam "em breve" até existirem; a busca fica na primeira linha do cabeçalho |
 | Categoria em `/cardapio/<categoria>`, não em âncora (`#cafes`) nem em `?categoria=` | Filtra de verdade (só os produtos da categoria), o endereço é curto, compartilhável e tem título próprio |
 | Categoria e produto dividem `/cardapio/[slug]`; o slug de categoria vence | Evita uma rota a mais. Custo: nenhum produto pode ter slug de categoria (teste no seed; o CRUD da Etapa 7 deve recusar) |
-| Foto por `imageUrl`; caminho local inexistente vira bloco vazio | Os 17 produtos têm foto: 5 em `public/images/queridinhos/` e 12 em `public/images/produtos/<slug>.webp`. Trocar uma foto não muda o banco |
+| Foto por `imageUrl`; caminho local inexistente vira bloco vazio | Os 18 produtos têm foto, em `public/images/queridinhos/` (destaques) e `public/images/produtos/<slug>.webp`. Trocar uma foto não muda o banco |
 | Quantidade de 1 a 99 só na tela | O carrinho (Etapa 3) valida de novo no servidor, com a mesma constante |
 
 ---
@@ -62,7 +62,7 @@ Levar o catálogo para o banco: tabela `Product`, primeira migration, seed com o
 - [x] Migration `create_products`, aplicada e conferida no Neon `dev`
 
 ### 3. Seed
-- [x] `prisma/seed.ts` + `prisma/seed-data/products.ts` com os 17 produtos, idempotente (rodado três vezes no Neon `dev`: sempre 17)
+- [x] `prisma/seed.ts` + `prisma/seed-data/products.ts` com os produtos, idempotente (rodado três vezes no Neon `dev`: sempre 17 na época; hoje são 18)
 - [x] `tsx` para executar o seed (script de instalação do `esbuild` aprovado no `allowScripts`); configuração no `prisma.config.ts`
 - [x] Build da Vercel: `prisma migrate deploy && prisma db seed && next build`
 
@@ -94,9 +94,9 @@ Levar o catálogo para o banco: tabela `Product`, primeira migration, seed com o
 - [x] Barra de navegação fixa no celular (Início, Cardápio, Pedidos, Perfil; ícone do Cardápio é um livro aberto) no lugar do menu hambúrguer; busca na primeira linha do cabeçalho
 
 ### 7. Fechamento
-- [ ] Checklist manual
-- [ ] Parte 2 deste documento
-- [ ] Release `develop` → `main`
+- [ ] Checklist manual (não registrado na época)
+- [x] Parte 2 deste documento
+- [x] Release `develop` → `main`
 
 ---
 
@@ -111,6 +111,7 @@ Levar o catálogo para o banco: tabela `Product`, primeira migration, seed com o
 | Bebidas geladas | Café gelado com leite | R$ 15,00 | |
 | Bebidas geladas | Cold brew | R$ 16,00 | |
 | Bebidas geladas | Frappé de chocolate | R$ 18,00 | ✓ |
+| Bebidas geladas | Frappé de Oreo | R$ 20,00 | |
 | Salgados | Pão na chapa | R$ 9,00 | |
 | Salgados | Pão de queijo quentinho | R$ 13,00 | ✓ |
 | Salgados | Croissant de manteiga | R$ 16,00 | ✓ |
@@ -154,10 +155,10 @@ Produto na resposta: `id, name, slug, description, priceInCents, imageUrl, categ
 
 ### Checklist manual
 - [ ] Home igual à anterior, com os 5 destaques vindos do banco
-- [ ] `/cardapio` com 4 categorias e 17 produtos na ordem certa; os botões e os links do menu levam a `/cardapio/<categoria>`; clicar no botão ativo volta para `/cardapio`
+- [ ] `/cardapio` com 4 categorias e 18 produtos na ordem certa; os botões e os links do menu levam a `/cardapio/<categoria>`; clicar no botão ativo volta para `/cardapio`
 - [ ] `/cardapio/cappuccino-cremoso` abre, com caminho, quantidade e relacionados; `/cardapio/nao-existe` mostra "não encontrado" (responde 200 com `noindex`, por causa do carregamento em partes; já era assim em produção)
 - [ ] Celular e desktop
-- [ ] Staging e produção com os 17 produtos depois do deploy
+- [ ] Staging e produção com os 18 produtos depois do deploy (o build da Vercel mostra `Seed concluído: 18 produtos e 8 cidades atendidas`)
 
 ---
 
@@ -172,10 +173,18 @@ Produto na resposta: `id, name, slug, description, priceInCents, imageUrl, categ
 
 # Parte 2 — Registro
 
-> Preencher ao concluir a etapa.
+> Registro reconstruído em 09/12/2026, quando a etapa já estava em produção. Os detalhes finos estão no histórico do Git; aqui ficam só as mudanças que o plano não previa.
 
 ## O que mudou em relação ao plano
 
+- **Catálogo passou de 17 para 18 produtos:** entrou o Frappé de Oreo (R$ 20,00, bebidas geladas), e os banners da home passaram a levar às páginas dos produtos.
+- **Home enxuta e páginas novas:** a home ficou com hero, atalhos de categoria e "Mais pedidos"; "Quem somos", endereço, horário e mapa foram para `/sobre`; o cardápio em PDF saiu.
+- **Barra de navegação fixa no celular** no lugar do menu hambúrguer.
+
 ## Problemas encontrados e soluções
 
+- Não registrados na época. O que aprendemos de útil está nas decisões desta etapa e no SPEC §4.
+
 ## Aprendizados
+
+- **O seed roda em todo build da Vercel** (`migrate deploy && db seed && next build`), então o catálogo e as cidades entram no banco de cada ambiente sozinhos, e o log do build mostra as contagens.

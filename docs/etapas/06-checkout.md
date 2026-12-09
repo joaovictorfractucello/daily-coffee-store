@@ -1,7 +1,7 @@
 # Etapa 6 — Checkout e pagamento
 
 > Local no repositório: `docs/etapas/06-checkout.md`
-> Status: **em andamento** (plano aprovado)
+> Status: **em validação** (código em produção desde 09/12/2026; o Pix foi validado de ponta a ponta, faltam cartão, tempo esgotado e o staging)
 
 ---
 
@@ -58,10 +58,12 @@ Fechar o fluxo de compra: **checkout → pedido → pagamento → pedido pago �
 
 ## Tarefas (`feature/checkout-*`, PR para a `develop`)
 
-- [ ] `feature/checkout-docs`: este documento, SPEC, `data-model.md` e ADR 013
-- [ ] `feature/checkout-orders`: migration, `PaymentGateway` (Asaas), máquina de estados, `orderService`, webhook e rotas, com testes
-- [ ] `feature/checkout-ui`: `/finalizar`, páginas de pedidos, menu da conta e barra de baixo
-- [ ] Postman (pasta "Pedidos e pagamento"), checklist e registro da etapa (Parte 2)
+- [x] `feature/checkout-docs`: este documento, SPEC, `data-model.md` e ADR 013
+- [x] `feature/checkout-orders`: migration, `PaymentGateway` (Asaas), máquina de estados, `orderService`, webhook e rotas, com testes
+- [x] `feature/checkout-ui`: `/finalizar`, tela de pagamento, páginas de pedidos, menu da conta e barra de baixo
+- [x] Postman: pasta "Pedidos e pagamento" (11 requisições). **Ainda não foi executada contra um servidor.**
+- [x] Registro da etapa (Parte 2, no fim deste documento)
+- [ ] Checklist manual completo e o mesmo teste no staging
 
 ---
 
@@ -69,7 +71,7 @@ Fechar o fluxo de compra: **checkout → pedido → pagamento → pedido pago �
 
 | Método | Rota | Acesso | Resposta |
 |---|---|---|---|
-| POST | `/api/orders` | Logado | `201 { order, payment }` · `409 CART_ITEMS_UNAVAILABLE` (ids em `details`) / `PAYMENT_IN_PROGRESS` · `404` endereço · `422 DELIVERY_UNAVAILABLE / CUSTOMER_REJECTED / CPF_REQUIRED` · `503 PAYMENT_UNAVAILABLE` |
+| POST | `/api/orders` | Logado | `201 { order }` (o Pix vem em `order.payment.pix`) · `409 CART_ITEMS_UNAVAILABLE` (ids em `details`) / `PAYMENT_IN_PROGRESS` · `404` endereço · `422 DELIVERY_UNAVAILABLE / CUSTOMER_REJECTED / CPF_REQUIRED` · `503 PAYMENT_UNAVAILABLE` |
 | GET | `/api/orders` | Logado | `200 { orders }` |
 | GET | `/api/orders/:code` | Dono | `200 { order }` · `404` |
 | POST | `/api/orders/:code/simulate-payment` | Dono, só no sandbox | `202` · `404` · `409` |
@@ -81,12 +83,12 @@ Limites de tentativas (`429` com `Retry-After`): criar pedido, 10 a cada 15 minu
 
 ## Configuração no Asaas (feita pelo dono da conta)
 
-1. Conta sandbox e chave da API: **uma chave por ambiente** (`daily-coffee-local`, `daily-coffee-staging`, `daily-coffee-producao`), **sem** permissão de saque e sem data de expiração. Chave vazada é desativada sozinha, sem derrubar os outros ambientes
+1. Conta sandbox e chave da API. O ideal é **uma chave por ambiente** (`daily-coffee-local`, `daily-coffee-staging`, `daily-coffee-producao`), **sem** permissão de saque e sem data de expiração: chave vazada é desativada sozinha, sem derrubar os outros ambientes. **Na prática (09/12/2026), a chave do local foi reaproveitada na Vercel**, para colocar a produção no ar sem perder tempo. Se ela vazar, os ambientes que a usam param juntos; criar chaves separadas continua pendente
 2. Chave Pix aleatória no sandbox. Sem ela, pagar o QR dá 404, e cadastrar depois não conserta os QR já gerados
 3. Domínio da produção nos dados da conta (permite devolver a pessoa ao site depois do cartão)
 4. Personalização da fatura (feita no painel do Asaas, no sandbox): cor `#2B1E17`, **Com marca** ligado, **Destacar logo** desligado e a logo `public/marca/wordmark-creme.png`. Nos dados comerciais, nome, e-mail, site e cidade passaram a ser os da loja; a faixa do topo **ainda mostra o CPF** do titular da conta
-5. Webhooks com o token de cada ambiente, assinando só os eventos `PAYMENT_*` tratados (local por túnel)
-6. Variáveis `ASAAS_API_KEY`, `ASAAS_API_URL` e `ASAAS_WEBHOOK_TOKEN` no `.env` local e na Vercel
+5. Webhooks com o token de cada ambiente, assinando só os eventos `PAYMENT_*` tratados (local por túnel). **Produção cadastrada em 09/12/2026** (`https://daily-coffee-store.vercel.app/api/webhooks/asaas`, API v3, envio não sequencial, eventos `PAYMENT_RECEIVED`, `PAYMENT_CONFIRMED`, `PAYMENT_OVERDUE` e `PAYMENT_DELETED`), com um token novo, diferente do local. **Staging ainda não**
+6. Variáveis `ASAAS_API_KEY`, `ASAAS_API_URL` e `ASAAS_WEBHOOK_TOKEN` no `.env` local e na Vercel. Sem `ASAAS_API_KEY` e `ASAAS_WEBHOOK_TOKEN` o build da Vercel **falha de propósito** (`env.ts`). No `.env`, o `$` da chave precisa de barra (`\$aact_hmlg_...`); **na Vercel o valor vai sem a barra**
 
 **Risco em aberto:** o Asaas desativa a chave **sem uso por 3 meses** (e a expira em 6). Se a demo ficar 3 meses sem compra, o "Pagar" passa a responder "pagamento indisponível". Decidir ao configurar a Vercel: lembrete periódico para gerar uma chave nova (simples) ou uma chamada automática que mantém a chave em uso (mais robusto, mais uma peça).
 
@@ -101,18 +103,21 @@ Limites de tentativas (`429` com `Retry-After`): criar pedido, 10 a cada 15 minu
 
 ## Checklist manual
 
-- [ ] Checkout com entrega e com retirada
+Marcado só o que foi conferido **em produção, em 09/12/2026** (pedido 1, 5x Espresso duplo, entrega, Pix). O resto continua pendente.
+
+- [x] Checkout com entrega · [ ] com retirada
 - [ ] Primeiro pedido pede o CPF; o segundo não
-- [ ] Pix: QR, copiar código, simular, status vira "Pago" sozinho
+- [x] Pix: pagamento confirmado pelo webhook, a tela virou "Pagamento confirmado!" e o pedido ficou "Pago" · [ ] copiar o código do Pix
 - [ ] Cartão: cartão de teste na fatura do Asaas, volta ao site, pedido pago
 - [ ] Trocar a forma de pagamento volta ao checkout; pagar de novo cancela o pedido anterior
 - [ ] Tempo esgotado: pedido cancelado, cobrança apagada e carrinho intacto
-- [ ] Carrinho só esvazia na confirmação; aviso "Continuar pagamento" enquanto aguarda
+- [x] Carrinho esvazia na confirmação · [ ] aviso "Continuar pagamento" enquanto aguarda
 - [ ] Item desativado no meio do checkout sai do carrinho com aviso
 - [ ] Pedido de outra pessoa responde `404`
-- [ ] Lista de pedidos, detalhe e estado vazio
+- [x] Detalhe do pedido pago · [ ] lista de pedidos e estado vazio
 - [ ] Celular e desktop; sem erro no console
 - [ ] Os mesmos testes no staging, pelo celular
+- [x] A cobrança do Pedido 1 aparece como paga no painel do Asaas (R$ 53,00, Pix)
 
 ---
 
@@ -121,3 +126,44 @@ Limites de tentativas (`429` com `Retry-After`): criar pedido, 10 a cada 15 minu
 - Compra completa com Pix e com cartão em local, staging e produção (sandbox)
 - Testes unitários das regras (máquina de estados, pedido, webhook) e Postman cobrindo as rotas
 - Webhooks configurados por ambiente, sem fila pausada no painel do Asaas
+
+---
+
+# Parte 2 — Registro
+
+> Preenchida em 09/12/2026, com a produção no ar. A etapa continua **em validação**: faltam o cartão, o tempo esgotado e o staging (ver o checklist).
+
+## O que mudou em relação ao plano
+
+- **Pagamento saiu da página do pedido** e foi para uma tela do checkout (`/finalizar/[code]`), com cronômetro de 5 minutos e confirmação animada. O carrinho só esvazia nessa confirmação, com um marcador `{ code, payBy }` guardado no navegador (ADR 013, revisão de dez/2026).
+- **Saiu "trocar a forma de pagamento" dentro do pedido** (`POST /api/orders/:code/payments`). Trocar é voltar ao checkout, e pagar de novo cancela o pedido aguardando anterior.
+- **`POST /api/orders` devolve só `{ order }`**: o Pix vem dentro de `order.payment.pix`. A tabela de endpoints do plano dizia `{ order, payment }`.
+- **`payBy` no pedido** (criação + 5 minutos, calculado, sem coluna nova): a tela e o servidor usam a mesma regra (`src/lib/payment-window.ts`).
+- **Postman:** pasta "Pedidos e pagamento" com 11 requisições (pedido, idempotência, mass assignment, validações, listar, ver, 404, simular pagamento e o webhook sem token). O teste do webhook com o token certo ficou de fora: o token é segredo e não entra na collection.
+- **Chave do Asaas:** o plano previa uma chave por ambiente; a da máquina local foi reaproveitada na Vercel (ver "Configuração no Asaas"). O token do webhook de produção é novo.
+- **Loja:** o bairro passou a ser Vila Clementino (`site.config.ts`, README e seed das cidades).
+
+## Problemas encontrados e soluções
+
+- **Build da Vercel falhava (`Variáveis de ambiente inválidas`):** `ASAAS_API_KEY` e `ASAAS_WEBHOOK_TOKEN` não existiam na Vercel. É a trava do `env.ts` funcionando (falha fechada): o deploy anterior continuou no ar. Solução: criar as duas variáveis em Production e Preview.
+- **Mesma falha, outra mensagem (`a chave não é do ambiente de api-sandbox… deve começar com $aact_hmlg_`):** a chave foi copiada do `.env` com a barra (`\$aact_hmlg_...`). No `.env` a barra existe porque o Next expande o `$`; na Vercel ela entra no valor e a trava recusa. Solução: recriar a variável sem a barra.
+- **Redeploy publicou o código antigo:** o "Redeploy" repete o commit do deploy escolhido. Foi feito sobre o deploy do PR #25 (`26215a2`), e o site continuou sem `/finalizar`. Solução: refazer sobre o deploy do PR #26 (`98e0059`), sem o cache do build.
+- **Os logs colados paravam em `prisma generate`:** o erro vem no fim do log, não no começo. O status do commit pelo GitHub (`gh api .../commits/<sha>/status`) mostra se o deploy da Vercel falhou, e a página do deploy mostra o motivo.
+
+## Aprendizados
+
+- **Conferir a produção por `curl`:** `/finalizar` 404 → 200, `GET /api/webhooks/asaas` 404 → 405 (a rota existe, só aceita POST) e `POST` sem token → 401. O 401 é o resultado certo: sem o token, ninguém marca um pedido como pago.
+- **Uma conta sandbox para todos os ambientes** manda todo evento para todos os webhooks. A produção recebe eventos de cobranças criadas no local, e o serviço os ignora (`webhook_ignored`, com o motivo no log) em vez de falhar.
+- **Variáveis da Vercel são por ambiente** (Production, Preview, Development). Criar só em Production deixa o staging com o build quebrado.
+- **O pedido de teste em produção é um pedido de verdade no banco** (não é `isDemo`), mesmo com o Asaas em sandbox.
+
+## Pendências
+
+- Staging: redeploy com as variáveis, webhook no Asaas com token próprio e o checklist pelo celular.
+- Testar em produção o cartão, o tempo esgotado e "pagar de novo cancela o anterior".
+- Executar a pasta do Postman e ajustar o que falhar.
+- Chaves do Asaas separadas por ambiente.
+- **Limite conhecido:** sem agendador, um pedido sem ninguém olhando só é cancelado quando alguém o consulta (SPEC §7).
+- **Risco em aberto:** o Asaas desativa a chave sem uso por 3 meses (ver "Configuração no Asaas").
+- Em aberto, fora desta etapa: "Comprar agora" levar o carrinho inteiro ao checkout, o CPF na faixa da fatura do cartão, parcelamento, valor mínimo de cobrança e vencimento no mesmo dia (seção "A confirmar no sandbox").
+- `package.json` com `"node": ">=24"`: a Vercel pode subir sozinha para uma versão nova do Node. Fixar em `24.x` é uma mudança pequena, ainda não feita.
