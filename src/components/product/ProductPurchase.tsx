@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { QuantityStepper } from "@/components/QuantityStepper";
 import { productPage } from "@/data/copy";
 import { isAtQuantityLimit } from "@/lib/cart";
-import { cartLink } from "@/lib/links";
+import { checkoutLink } from "@/lib/links";
 import { MIN_QUANTITY } from "@/lib/quantity";
 import { useCartStore } from "@/stores/cart-store";
 
@@ -35,7 +35,7 @@ export function ProductPurchase({ productId }: { productId: string }) {
 
   function buyNow() {
     addItem({ productId, quantity });
-    router.push(cartLink);
+    router.push(checkoutLink);
   }
 
   return (
@@ -50,11 +50,11 @@ export function ProductPurchase({ productId }: { productId: string }) {
         className="mt-2"
       />
 
-      <div className="mt-6 flex flex-col gap-3 lg:flex-row">
+      <div className="mt-6 flex flex-col gap-3 lg:w-[calc(50%-0.375rem)]">
         <button
           type="button"
           onClick={addToCart}
-          className="button button-accent w-full cursor-pointer lg:flex-1"
+          className="button button-accent w-full cursor-pointer"
         >
           {feedback === "added" && (
             <Check aria-hidden="true" size={18} weight="bold" />
@@ -64,7 +64,7 @@ export function ProductPurchase({ productId }: { productId: string }) {
         <button
           type="button"
           onClick={buyNow}
-          className="button button-outline-ink w-full cursor-pointer lg:flex-1"
+          className="button button-outline-ink w-full cursor-pointer"
         >
           {productPage.buyNow}
         </button>

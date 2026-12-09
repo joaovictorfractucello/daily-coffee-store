@@ -57,10 +57,7 @@ async function ChangePassword() {
         ) : (
           <div className="flex max-w-md flex-col items-start gap-4">
             <FormMessage tone="info">{copy.password.notSet}</FormMessage>
-            <Link
-              href={forgotPasswordLink}
-              className="button button-accent rounded-[999px]"
-            >
+            <Link href={forgotPasswordLink} className="button button-accent">
               {copy.data.createPassword}
             </Link>
           </div>

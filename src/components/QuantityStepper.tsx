@@ -10,10 +10,10 @@ const stepButtonClass =
 // "md": página do produto, ao lado do botão grande de adicionar. "sm": carrinho, junto do texto.
 const sizes = {
   md: {
-    group: "rounded-[8px]",
+    group: "rounded-full",
     button: "size-11",
-    left: "rounded-l-[8px]",
-    right: "rounded-r-[8px]",
+    left: "rounded-l-full",
+    right: "rounded-r-full",
     value: "min-w-10 font-bold",
     icon: 16,
   },

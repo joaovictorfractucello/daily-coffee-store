@@ -22,7 +22,7 @@ export function GoogleSignInButton({ next }: GoogleSignInButtonProps) {
       </div>
       <a
         href={googleSignInLink(next)}
-        className="button button-outline-ink w-full gap-2.5 rounded-[999px]"
+        className="button button-outline-ink w-full gap-2.5"
       >
         <GoogleIcon size={20} />
         {authCopy.continueWithGoogle}

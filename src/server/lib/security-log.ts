@@ -21,7 +21,8 @@ export type SecurityEvent =
   | "password_breached"
   | "password_breach_check_failed"
   | "rate_limited"
-  | "cross_site_request_blocked";
+  | "cross_site_request_blocked"
+  | "webhook_unauthorized";
 
 type SecurityLogDetails = {
   userId?: string;

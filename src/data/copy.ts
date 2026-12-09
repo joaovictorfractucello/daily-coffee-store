@@ -176,7 +176,6 @@ export const authCopy = {
     orders: "Meus pedidos",
     addresses: "Endereços",
     about: "Sobre a Daily Coffee",
-    comingSoon: "Em breve",
     noOrdersTitle: "Seu primeiro café está a um toque",
     noOrdersText: "Você ainda não fez pedidos.",
     seeMenu: "Ver cardápio",
@@ -229,7 +228,6 @@ export const bottomNavCopy = {
   menu: "Cardápio",
   orders: "Pedidos",
   profile: "Perfil",
-  comingSoon: "Em breve",
 };
 
 export const seo = {
@@ -403,15 +401,6 @@ export const deliveryCopy = {
   available: (city: string, fee: string) => `Entregamos em ${city}: ${fee}`,
   unavailable: (city: string) =>
     `Ainda não entregamos em ${city}. Você pode retirar no balcão.`,
-  calculateTitle: "Calcular entrega",
-  calculate: "Calcular",
-  calculating: "Calculando...",
-  deliveryTo: (cep: string) => `Entrega em ${cep}`,
-  openCalculator: "Calcular entrega",
-  change: "trocar",
-  changeLabel: "Trocar o CEP da entrega",
-  estimatedTotal: "Total estimado",
-  pickupNote: "Retirada no balcão: sem taxa.",
 };
 
 export const addressesCopy = {
@@ -470,15 +459,209 @@ export const cartPage = {
   summaryTitle: "Resumo do pedido",
   subtotal: "Subtotal",
   delivery: "Entrega",
-  deliveryUnavailable: "Indisponível",
+  deliveryAtCheckout: "Calculada ao finalizar",
   total: "Total",
-  deliveryNote: "Entrega ou retirada você escolhe ao finalizar.",
   checkout: "Finalizar pedido",
   continueShopping: "Continuar comprando",
-  comingSoon: "Em breve",
   unavailable:
     "Alguns produtos não estão mais disponíveis e saíram do carrinho.",
   error: "Não foi possível carregar o carrinho.",
   retry: "Tentar de novo",
-  itemCount: (units: number) => (units === 1 ? "1 item" : `${units} itens`),
+};
+
+export const checkoutCopy = {
+  metaTitle: "Finalizar pedido | Daily Coffee",
+  title: "Finalizar pedido",
+  backToCart: "Voltar para o carrinho",
+  loading: "Carregando o pedido",
+  error: "Não foi possível carregar o pedido.",
+  retry: "Tentar de novo",
+  emptyTitle: "Não há nada para finalizar",
+  emptyText: "Seu carrinho está vazio. Escolha algo no cardápio.",
+  seeMenu: "Ver cardápio",
+  unavailable:
+    "Alguns produtos não estão mais disponíveis e saíram do carrinho. Confira o resumo antes de pagar.",
+  receive: {
+    title: "Como você quer receber?",
+    delivery: "Entrega",
+    deliveryHint: "Levamos até você",
+    pickup: "Retirada",
+    pickupHint: "No balcão, sem taxa",
+  },
+  address: {
+    title: "Endereço de entrega",
+    add: "Adicionar endereço",
+    addAnother: "Usar outro endereço",
+    emptyTitle: "Você ainda não tem endereço salvo",
+    emptyText: "Cadastre um endereço para receber seu pedido.",
+    fee: (fee: string) => `Entrega ${fee}`,
+  },
+  pickup: {
+    title: "Retirada no balcão",
+    text: "Avisamos quando estiver pronto. Sem taxa de entrega.",
+  },
+  contact: {
+    title: "Seus dados",
+    nameLabel: "Nome",
+    emailLabel: "E-mail",
+    phoneLabel: "Celular com DDD",
+    phonePlaceholder: "(11) 98765-4321",
+    phoneInvalid: "Digite um celular com DDD, só números.",
+    phoneHint: "Usado só para falar do seu pedido.",
+    cpfLabel: "CPF",
+    cpfPlaceholder: "000.000.000-00",
+    cpfInvalid: "Confira o CPF.",
+    cpfHint:
+      "Exigido pelo meio de pagamento. Usamos só para a cobrança e não guardamos.",
+  },
+  payment: {
+    title: "Como você quer pagar?",
+    pix: "Pix",
+    pixHint: "Aprovação na hora. Você tem 5 minutos para pagar.",
+    card: "Cartão de crédito",
+    cardHint: "Você conclui na página segura do Asaas.",
+  },
+  summary: {
+    title: "Seu pedido",
+    subtotal: "Subtotal",
+    delivery: "Entrega",
+    pickupFree: "Sem taxa",
+    deliveryPending: "Escolha o endereço",
+    total: "Total",
+    pay: (total: string) => `Pagar ${total}`,
+    paying: "Criando o pedido...",
+    itemCount: (units: number) => (units === 1 ? "1 item" : `${units} itens`),
+    quantity: (units: number) => `${units}x`,
+    secure:
+      "Pagamento seguro. Seus dados de cartão não passam pelo nosso site.",
+  },
+  errors: {
+    deliveryUnavailable:
+      "Ainda não entregamos nessa cidade. Escolha outro endereço ou retire no balcão.",
+    addressNotFound: "Não encontramos esse endereço. Escolha de novo.",
+    customerRejected: "O CPF não foi aceito. Confira e tente de novo.",
+    paymentUnavailable:
+      "O pagamento está indisponível agora. Seu carrinho continua salvo; tente de novo em instantes.",
+    rateLimited: (minutes: number) =>
+      `Muitas tentativas. Tente de novo em ${minutes} ${minutes === 1 ? "minuto" : "minutos"}.`,
+    paymentInProgress:
+      "Seu pagamento anterior está sendo confirmado. Aguarde um instante antes de pagar de novo.",
+    generic:
+      "Não foi possível criar o pedido agora. Tente de novo em instantes.",
+    chooseAddress: "Escolha um endereço de entrega.",
+  },
+};
+
+export const ordersCopy = {
+  metaTitle: "Pedidos | Daily Coffee",
+  title: "Meus pedidos",
+  intro: "Acompanhe seus pedidos e veja o histórico.",
+  emptyTitle: "Você ainda não fez pedidos",
+  emptyText: "Quando você pedir, ele aparece aqui.",
+  seeMenu: "Ver cardápio",
+  backToOrders: "Voltar para os pedidos",
+  items: (units: number) => (units === 1 ? "1 item" : `${units} itens`),
+  statuses: {
+    AWAITING_PAYMENT: "Aguardando pagamento",
+    PAID: "Pago",
+    PREPARING: "Em preparo",
+    OUT_FOR_DELIVERY: "Saiu para entrega",
+    READY_FOR_PICKUP: "Pronto para retirada",
+    DELIVERED: "Entregue",
+    CANCELLED: "Cancelado",
+  },
+  fulfillment: { DELIVERY: "Entrega", PICKUP: "Retirada no balcão" },
+  detail: {
+    placedAt: (date: string) => `Feito em ${date}`,
+    itemsTitle: "Itens",
+    subtotal: "Subtotal",
+    delivery: "Entrega",
+    free: "Sem taxa",
+    total: "Total",
+    receiveTitle: "Recebimento",
+    pickupAt: "Retirada no balcão",
+    timelineTitle: "Andamento",
+  },
+  pending: {
+    title: "Aguardando pagamento",
+    until: (time: string) => `Pague até ${time} para confirmar o pedido.`,
+    resume: "Continuar pagamento",
+  },
+  paid: {
+    title: "Pagamento confirmado!",
+    text: "Recebemos seu pagamento. Já estamos cuidando do seu pedido.",
+  },
+  cancelled: {
+    title: "Pedido cancelado",
+    text: "O pagamento não foi concluído e o pedido foi cancelado. Você pode fazer um novo pedido.",
+    again: "Fazer novo pedido",
+  },
+};
+
+// Tela de pagamento (/finalizar/DC-000123), a confirmação e o aviso no carrinho.
+export const paymentCopy = {
+  metaTitle: "Pagamento | Daily Coffee",
+  title: "Pagamento",
+  backToCart: "Voltar para o carrinho",
+  total: "Total do pedido",
+  timeLeft: "Tempo para pagar",
+  checking: "Conferindo o pagamento...",
+  stalled: "Ainda não recebemos a confirmação.",
+  checkAgain: "Verificar de novo",
+  change: "Trocar forma de pagamento",
+  unavailable:
+    "Esta cobrança não está mais disponível. Troque a forma de pagamento.",
+  pix: {
+    title: "Pague com Pix",
+    steps: [
+      "Abra o app do seu banco e escolha pagar com Pix.",
+      "Escaneie o QR Code ou cole o código copia e cola.",
+      "Confirme. Esta tela muda sozinha quando o pagamento chegar.",
+    ],
+    qrAlt: "QR Code do Pix",
+    copy: "Copiar código",
+    copied: "Código copiado",
+    copyFailed: "Não foi possível copiar. Selecione o código e copie.",
+    code: "Pix copia e cola",
+    waiting: "Aguardando o pagamento...",
+  },
+  card: {
+    title: "Pague com cartão",
+    text: "Você conclui o pagamento na página segura do Asaas. Depois, volte aqui.",
+    pay: "Pagar com cartão",
+  },
+  expired: {
+    title: "O tempo para pagar acabou",
+    text: "O pedido foi cancelado. Seu carrinho continua salvo.",
+  },
+  closed: {
+    title: "Este pagamento foi encerrado",
+    text: "O pedido foi cancelado. Seu carrinho continua salvo.",
+  },
+  confirmed: {
+    title: "Pagamento confirmado!",
+    text: "Já estamos cuidando do seu pedido.",
+    total: "Total pago",
+    deliveryTo: "Entrega em",
+    pickup: "Retirada no balcão",
+    track: "Acompanhar pedido",
+    menu: "Voltar ao cardápio",
+  },
+  banner: {
+    title: (order: string) => `${order} aguardando pagamento`,
+    timeLeft: (time: string) => `Restam ${time}`,
+    checking: "Conferindo o pagamento...",
+    resume: "Continuar pagamento",
+  },
+  sandbox: {
+    badge: "Ambiente de teste",
+    text: "Nenhuma cobrança é real.",
+    simulate: "Simular pagamento",
+    simulating: "Simulando...",
+    simulated: "Pagamento simulado. Aguardando a confirmação...",
+    simulateError: "Não foi possível simular agora.",
+    testCardTitle: "Cartões de teste",
+    testCardApproved: "Aprovado: 4444 4444 4444 4444, CVV 123, validade futura",
+    testCardDeclined: "Recusado: 5184 0197 4037 3151",
+  },
 };

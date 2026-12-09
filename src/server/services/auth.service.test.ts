@@ -79,6 +79,8 @@ function makeUser(overrides: Partial<User> = {}): User {
     passwordHash: "hash-da-senha",
     emailVerifiedAt: new Date("2026-11-01T00:00:00Z"),
     role: "CUSTOMER",
+    phone: null,
+    asaasCustomerId: null,
     isDemo: false,
     createdAt: now,
     updatedAt: now,

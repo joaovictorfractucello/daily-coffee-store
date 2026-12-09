@@ -21,8 +21,9 @@ function respondWithAppError(error: AppError): Response {
     error instanceof RateLimitedError
       ? { "Retry-After": String(error.retryAfterSeconds) }
       : undefined;
+  const { code, message, details } = error;
   return Response.json(
-    { error: { code: error.code, message: error.message } },
+    { error: details ? { code, message, details } : { code, message } },
     { status: statusByKind[error.kind], headers },
   );
 }

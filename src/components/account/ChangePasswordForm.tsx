@@ -81,10 +81,7 @@ export function ChangePasswordForm() {
           <h2 className="text-lg font-bold">{copy.doneTitle}</h2>
           <p className="mt-1 text-ink-soft">{copy.doneText}</p>
         </div>
-        <Link
-          href={accountDataLink}
-          className="button button-outline-ink rounded-[999px]"
-        >
+        <Link href={accountDataLink} className="button button-outline-ink">
           {copy.backToData}
         </Link>
       </div>
@@ -141,7 +138,7 @@ export function ChangePasswordForm() {
       <button
         type="submit"
         disabled={isSubmitting}
-        className="button button-accent mt-1 w-full cursor-pointer rounded-[999px] disabled:cursor-wait disabled:opacity-70"
+        className="button button-accent mt-1 w-full cursor-pointer disabled:cursor-wait disabled:opacity-70"
       >
         {isSubmitting ? copy.submitting : copy.submit}
       </button>

@@ -14,6 +14,7 @@ import {
   newAddressLink,
   signInLinkReturningTo,
 } from "@/lib/links";
+import { safeRedirectPath } from "@/lib/safe-redirect";
 import { getSignedInUser } from "@/server/lib/current-user";
 
 export const metadata: Metadata = {
@@ -21,9 +22,16 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-async function NewAddress() {
+type SearchParams = Promise<{ next?: string }>;
+
+async function NewAddress({ searchParams }: { searchParams: SearchParams }) {
   const user = await getSignedInUser();
   if (!user) redirect(signInLinkReturningTo(newAddressLink));
+  // `?next=` leva de volta ao checkout depois de salvar; só caminhos internos (safeRedirectPath).
+  const next = safeRedirectPath(
+    (await searchParams).next,
+    accountAddressesLink,
+  );
 
   return (
     <AccountShell user={user} active="addresses">
@@ -34,17 +42,21 @@ async function NewAddress() {
           backHref={accountAddressesLink}
           backLabel={copy.backToAddresses}
         />
-        <AddressForm />
+        <AddressForm redirectTo={next} />
       </div>
     </AccountShell>
   );
 }
 
-export default function NewAddressPage() {
+export default function NewAddressPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
   return (
     <div className={accountPageClass}>
       <Suspense fallback={<AccountSkeleton />}>
-        <NewAddress />
+        <NewAddress searchParams={searchParams} />
       </Suspense>
     </div>
   );

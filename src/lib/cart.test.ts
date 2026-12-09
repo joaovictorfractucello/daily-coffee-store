@@ -8,6 +8,8 @@ import {
   sanitizeCartItems,
   setCartItemQuantity,
   sumCartLines,
+  sanitizePendingPayment,
+  settlePendingPayment,
 } from "./cart";
 
 describe("cart items", () => {
@@ -105,5 +107,49 @@ describe("cart items", () => {
       ]),
     ).toBe(2800);
     expect(sumCartLines([])).toBe(0);
+  });
+});
+
+describe("pending payment marker", () => {
+  const marker = { code: "DC-000042", payBy: "2026-12-04T12:05:00.000Z" };
+
+  it("keeps only a well formed marker from the storage", () => {
+    expect(sanitizePendingPayment(marker)).toEqual(marker);
+    expect(sanitizePendingPayment({ ...marker, code: "../conta" })).toBeNull();
+    expect(sanitizePendingPayment({ ...marker, payBy: "amanhã" })).toBeNull();
+    expect(sanitizePendingPayment(undefined)).toBeNull();
+  });
+
+  const cart = {
+    items: [
+      { productId: "latte", quantity: 3 },
+      { productId: "cake", quantity: 1 },
+    ],
+    pendingPayment: marker,
+  };
+
+  it("removes only the paid quantities, keeping what was added later", () => {
+    expect(
+      settlePendingPayment(cart, "DC-000042", [
+        { productId: "latte", quantity: 2 },
+      ]),
+    ).toEqual({
+      items: [
+        { productId: "latte", quantity: 1 },
+        { productId: "cake", quantity: 1 },
+      ],
+      pendingPayment: null,
+    });
+  });
+
+  it("keeps the items of a cancelled order and only forgets it", () => {
+    expect(settlePendingPayment(cart, "DC-000042", [])).toEqual({
+      items: cart.items,
+      pendingPayment: null,
+    });
+  });
+
+  it("ignores another order, so an old paid order does not empty the cart", () => {
+    expect(settlePendingPayment(cart, "DC-000001", cart.items)).toBe(cart);
   });
 });

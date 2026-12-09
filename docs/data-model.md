@@ -26,7 +26,7 @@
 | `FulfillmentType` | `DELIVERY`, `PICKUP` |
 | `OrderStatus` | `AWAITING_PAYMENT`, `PAID`, `PREPARING`, `OUT_FOR_DELIVERY`, `READY_FOR_PICKUP`, `DELIVERED`, `CANCELLED` |
 | `PaymentMethod` | `PIX`, `CREDIT_CARD` |
-| `PaymentStatus` | `PENDING`, `CONFIRMED`, `FAILED`, `EXPIRED` |
+| `PaymentStatus` | `PENDING`, `CONFIRMED`, `FAILED`, `EXPIRED`, `CANCELLED` (tentativa substituída por outra ou removida no Asaas) |
  
 Nova categoria = alteração no enum + migration (aceitável: o cardápio muda pouco).
  
@@ -125,15 +125,18 @@ Nova categoria = alteração no enum + migration (aceitável: o cardápio muda p
 | Campo | Observação |
 |---|---|
 | `id` | |
-| `code` | único e legível, ex.: `DC-000123` |
+| `number` | único e sequencial (autoincremento); número da loja inteira, não por cliente. Na URL e na API vai o código `DC-000123`; na tela e na fatura, "Pedido 123" |
 | `userId` | |
 | `status` | `OrderStatus` |
 | `fulfillmentType` | `FulfillmentType` |
 | `subtotalInCents`, `deliveryFeeInCents`, `totalInCents` | calculados no servidor |
 | `customerPhone` | snapshot |
-| campos de endereço | snapshot; vazios quando for retirada |
+| `deliveryCep`, `deliveryStreet`, `deliveryNumber`, `deliveryComplement`, `deliveryNeighborhood`, `deliveryCity`, `deliveryState` | snapshot do endereço; vazios quando for retirada |
+| `checkoutKey` | gerada pela tela a cada checkout; único: `userId` + `checkoutKey` (clique duplo não cria dois pedidos) |
 | `isDemo` | |
 | `createdAt`, `updatedAt`, `paidAt` | |
+| | índice por `userId` + `createdAt`; apagar o usuário com pedidos é bloqueado |
+| | em `AWAITING_PAYMENT`, vence 5 minutos depois de `createdAt` (calculado, sem coluna); um pedido aguardando por pessoa |
  
 **OrderItem**
 | Campo | Observação |
@@ -159,7 +162,10 @@ Nova categoria = alteração no enum + migration (aceitável: o cardápio muda p
 | `method` | `PaymentMethod` |
 | `status` | `PaymentStatus` |
 | `amountInCents` | |
+| `invoiceUrl` | fatura do Asaas (onde o cartão é digitado) |
+| `pixPayload`, `pixQrCodeImage`, `pixExpiresAt` | só no Pix: copia e cola, QR em base64 e validade, guardados na criação |
 | `createdAt`, `updatedAt` | |
+| `openSlot` | `true` enquanto pendente, vazio depois; único: `orderId` + `openSlot` (no máximo uma tentativa pendente por pedido, porque o Postgres aceita vários vazios no índice único) |
  
 **WebhookEvent** (idempotência)
 | Campo | Observação |
@@ -167,7 +173,7 @@ Nova categoria = alteração no enum + migration (aceitável: o cardápio muda p
 | `id` | |
 | `eventId` | único (ID do evento enviado pelo Asaas) |
 | `type` | |
-| `payload` | JSON |
+| `payload` | JSON, só com os campos lidos (nunca o corpo inteiro: ele pode trazer o token do cartão) |
 | `processedAt` | |
  
 ---
@@ -193,6 +199,6 @@ RateLimit (independente)
  
 - **CPF:** pedido apenas no **primeiro checkout** e enviado direto ao Asaas para criar o cliente. O banco guarda somente o `asaasCustomerId`. Compras seguintes reutilizam esse ID.
 - **CPF nunca aparece em logs.**
-- **Dados de cartão nunca passam pelo servidor** (padrão PCI). Pagamento com cartão na página do Asaas; Pix pode ser exibido no site via QR Code. Detalhes definidos na etapa de pagamento.
+- **Dados de cartão nunca passam pelo servidor** (padrão PCI). Pagamento com cartão na fatura do Asaas; Pix exibido no site via QR Code ([ADR 013](adr/013-pagamento-asaas-fatura-e-webhook.md)).
 - **Telefone:** salvo no usuário (para preencher automaticamente) e copiado no pedido.
 - **Dados de demonstração:** `isDemo` em `User` e `Order`. O `DEMO_ADMIN` só enxerga registros com `isDemo = true`.

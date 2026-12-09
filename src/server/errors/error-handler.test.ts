@@ -45,6 +45,26 @@ describe("withErrorHandler", () => {
     });
   });
 
+  it("includes details when the error has them", async () => {
+    const error = new AppError({
+      message: "Itens indisponíveis.",
+      code: "CART_ITEMS_UNAVAILABLE",
+      kind: "CONFLICT",
+      details: { unavailableProductIds: ["p1"] },
+    });
+
+    const response = await handlerThrowing(error)(request, undefined);
+
+    expect(response.status).toBe(409);
+    await expect(response.json()).resolves.toEqual({
+      error: {
+        code: "CART_ITEMS_UNAVAILABLE",
+        message: "Itens indisponíveis.",
+        details: { unavailableProductIds: ["p1"] },
+      },
+    });
+  });
+
   it("hides internal details of unknown errors and logs them", async () => {
     const logError = vi.spyOn(console, "error").mockImplementation(() => {});
     const secret = new Error("password=hunter2 failed at db.internal");

@@ -7,26 +7,33 @@ import {
   addCartItem,
   removeCartItems,
   sanitizeCartItems,
+  sanitizePendingPayment,
   setCartItemQuantity,
+  settlePendingPayment,
   type CartItem,
+  type CartSnapshot,
+  type PendingPaymentMarker,
 } from "@/lib/cart";
 
 const CART_STORAGE_KEY = "daily-coffee-cart";
 
-type CartState = {
-  items: CartItem[];
+type CartState = CartSnapshot & {
   addItem: (item: CartItem) => void;
   setQuantity: (productId: string, quantity: number) => void;
   removeItems: (productIds: string[]) => void;
+  setPendingPayment: (marker: PendingPaymentMarker) => void;
+  // Sem itens pagos (pedido cancelado), só esquece o pagamento.
+  closePendingPayment: (code: string, paidItems?: CartItem[]) => void;
 };
 
-// Carrinho no navegador (ADR 010): só ids e quantidades, salvos no localStorage. As regras ficam em
+// Carrinho no navegador (ADR 010): só ids, quantidades e o pedido aguardando pagamento. As regras ficam em
 // src/lib/cart.ts; aqui só o estado. A leitura do localStorage espera o componente montar
 // (skipHydration), para o HTML do servidor e o primeiro desenho no navegador serem iguais.
 export const useCartStore = create<CartState>()(
   persist(
     (set) => ({
       items: [],
+      pendingPayment: null,
       addItem: (item) =>
         set(({ items }) => ({ items: addCartItem(items, item) })),
       setQuantity: (productId, quantity) =>
@@ -35,16 +42,25 @@ export const useCartStore = create<CartState>()(
         })),
       removeItems: (productIds) =>
         set(({ items }) => ({ items: removeCartItems(items, productIds) })),
+      setPendingPayment: (pendingPayment) => set({ pendingPayment }),
+      closePendingPayment: (code, paidItems = []) =>
+        set((cart) => settlePendingPayment(cart, code, paidItems)),
     }),
     {
       name: CART_STORAGE_KEY,
       version: 1,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ items }) => ({ items }),
-      merge: (persisted, current) => ({
-        ...current,
-        items: sanitizeCartItems((persisted as { items?: unknown })?.items),
-      }),
+      partialize: ({ items, pendingPayment }) => ({ items, pendingPayment }),
+      merge: (persisted, current) => {
+        const stored = persisted as Partial<
+          Record<keyof CartSnapshot, unknown>
+        >;
+        return {
+          ...current,
+          items: sanitizeCartItems(stored?.items),
+          pendingPayment: sanitizePendingPayment(stored?.pendingPayment),
+        };
+      },
       skipHydration: true,
     },
   ),

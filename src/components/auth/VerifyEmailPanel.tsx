@@ -50,10 +50,7 @@ export function VerifyEmailPanel() {
         ) : (
           <FormMessage>{copy.invalid}</FormMessage>
         )}
-        <Link
-          href={signInLink}
-          className="button button-accent w-full rounded-[999px]"
-        >
+        <Link href={signInLink} className="button button-accent w-full">
           {copy.goToSignIn}
         </Link>
       </div>
@@ -68,7 +65,7 @@ export function VerifyEmailPanel() {
         type="button"
         onClick={confirm}
         disabled={status === "submitting"}
-        className="button button-accent w-full cursor-pointer rounded-[999px] disabled:cursor-wait disabled:opacity-70"
+        className="button button-accent w-full cursor-pointer disabled:cursor-wait disabled:opacity-70"
       >
         {status === "submitting" ? copy.submitting : copy.submit}
       </button>

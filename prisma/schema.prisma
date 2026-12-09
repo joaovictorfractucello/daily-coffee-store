@@ -25,14 +25,20 @@ model User {
   passwordHash    String?
   emailVerifiedAt DateTime?
   role            Role      @default(CUSTOMER)
+  // Preenchido no primeiro checkout e reaproveitado nos seguintes.
+  phone           String?
+  // Cliente no Asaas, criado no primeiro checkout com o CPF (que não é salvo: ADR 005).
+  asaasCustomerId String?   @unique
   isDemo          Boolean   @default(false)
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
-  sessions      Session[]
-  oauthAccounts OAuthAccount[]
-  emailTokens   EmailToken[]
-  addresses     Address[]
+  sessions           Session[]
+  oauthAccounts      OAuthAccount[]
+  emailTokens        EmailToken[]
+  addresses          Address[]
+  orders             Order[]
+  orderStatusChanges OrderStatusHistory[]
 }
 
 // O id é o SHA-256 do token que vai no cookie: o banco nunca guarda o token em si.
@@ -110,6 +116,8 @@ model Product {
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
 
+  orderItems OrderItem[]
+
   @@index([isActive, category])
 }
 
@@ -151,4 +159,133 @@ model Address {
   deliveryCity DeliveryCity @relation(fields: [deliveryCityId], references: [id])
 
   @@index([userId])
+}
+
+enum OrderStatus {
+  AWAITING_PAYMENT
+  PAID
+  PREPARING
+  OUT_FOR_DELIVERY
+  READY_FOR_PICKUP
+  DELIVERED
+  CANCELLED
+}
+
+enum FulfillmentType {
+  DELIVERY
+  PICKUP
+}
+
+enum PaymentMethod {
+  PIX
+  CREDIT_CARD
+}
+
+enum PaymentStatus {
+  PENDING
+  CONFIRMED
+  FAILED
+  EXPIRED
+  // Tentativa substituída por outra (troca de forma de pagamento) ou removida no Asaas.
+  CANCELLED
+}
+
+// Pedido. Nome, preço, telefone e endereço são copiados no momento da compra (snapshot):
+// mudanças futuras no produto ou no cadastro não alteram pedidos antigos.
+model Order {
+  id                   String          @id
+  // Número sequencial, exibido como DC-000123.
+  number               Int             @unique @default(autoincrement())
+  userId               String
+  status               OrderStatus     @default(AWAITING_PAYMENT)
+  fulfillmentType      FulfillmentType
+  subtotalInCents      Int
+  deliveryFeeInCents   Int
+  totalInCents         Int
+  customerPhone        String
+  // Endereço de entrega (snapshot); vazio na retirada.
+  deliveryCep          String?
+  deliveryStreet       String?
+  deliveryNumber       String?
+  deliveryComplement   String?
+  deliveryNeighborhood String?
+  deliveryCity         String?
+  deliveryState        String?
+  // Gerada pela tela a cada checkout: clique duplo em "Pagar" não cria dois pedidos.
+  checkoutKey          String
+  isDemo               Boolean         @default(false)
+  paidAt               DateTime?
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+
+  user          User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items         OrderItem[]
+  statusHistory OrderStatusHistory[]
+  payments      Payment[]
+
+  @@unique([userId, checkoutKey])
+  @@index([userId, createdAt])
+}
+
+model OrderItem {
+  id               String @id @default(cuid())
+  orderId          String
+  productId        String
+  productName      String
+  unitPriceInCents Int
+  quantity         Int
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+}
+
+// Linha do tempo do pedido. changedById vazio = mudança feita pelo sistema (webhook).
+model OrderStatusHistory {
+  id          String       @id @default(cuid())
+  orderId     String
+  fromStatus  OrderStatus?
+  toStatus    OrderStatus
+  changedById String?
+  createdAt   DateTime     @default(now())
+
+  order     Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  changedBy User? @relation(fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([orderId, createdAt])
+}
+
+// Tentativas de pagamento: um pedido pode ter várias (trocar de Pix para cartão, tentar de novo).
+model Payment {
+  id             String        @id @default(cuid())
+  orderId        String
+  asaasPaymentId String        @unique
+  method         PaymentMethod
+  status         PaymentStatus @default(PENDING)
+  amountInCents  Int
+  invoiceUrl     String
+  // Só no Pix: copia e cola, imagem do QR (base64) e validade, guardados na criação.
+  pixPayload     String?
+  pixQrCodeImage String?
+  pixExpiresAt   DateTime?
+  // true enquanto a tentativa está pendente, vazio depois. Com o índice único abaixo, um pedido
+  // nunca tem duas tentativas pendentes (o Postgres permite vários vazios no mesmo índice único).
+  openSlot       Boolean?      @default(true)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@unique([orderId, openSlot])
+  @@index([orderId])
+}
+
+// Eventos do webhook do Asaas já processados (idempotência). O payload guarda só os campos lidos.
+model WebhookEvent {
+  id          String   @id @default(cuid())
+  eventId     String   @unique
+  type        String
+  payload     Json
+  processedAt DateTime @default(now())
 }

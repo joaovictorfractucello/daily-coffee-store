@@ -54,10 +54,7 @@ export function ForgotPasswordForm() {
         <StateIllustration name="emailSent" size={128} />
         <h2 className="text-lg font-bold">{copy.sentTitle}</h2>
         <p className="text-ink-soft">{copy.sentText(sentTo)}</p>
-        <Link
-          href={signInLink}
-          className="button button-outline-ink w-full rounded-[999px]"
-        >
+        <Link href={signInLink} className="button button-outline-ink w-full">
           {copy.backToSignIn}
         </Link>
       </div>
@@ -87,14 +84,14 @@ export function ForgotPasswordForm() {
       <button
         type="submit"
         disabled={isSubmitting}
-        className="button button-accent mt-1 w-full cursor-pointer rounded-[999px] disabled:cursor-wait disabled:opacity-70"
+        className="button button-accent mt-1 w-full cursor-pointer disabled:cursor-wait disabled:opacity-70"
       >
         {isSubmitting ? copy.submitting : copy.submit}
       </button>
 
       <Link
         href={signInLink}
-        className="text-center text-sm font-bold text-ink transition-colors duration-150 hover:text-accent"
+        className="text-center text-sm font-bold text-ink transition-opacity duration-150 hover:opacity-70"
       >
         {copy.backToSignIn}
       </Link>
