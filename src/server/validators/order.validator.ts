@@ -16,7 +16,7 @@ export const createOrderSchema = z
     addressId: z.cuid().max(40).optional(),
     phone: phoneField,
     paymentMethod: z.enum(PAYMENT_METHODS),
-    // Gerada pela tela a cada checkout (crypto.randomUUID).
+    // Gerada pela tela a cada checkout (createUuid).
     checkoutKey: z.uuid(),
     // Só no primeiro pedido. O controller tira o CPF daqui e entrega só ao gateway.
     cpf: cpfField.optional(),

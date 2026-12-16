@@ -1,19 +1,20 @@
 import "server-only";
 import { cookies } from "next/headers";
+import { cookieName, SECURE_COOKIES } from "./cookie-security";
 
-// Guardam o que o retorno do Google precisa conferir. `__Host-` + `httpOnly` + `secure`, como o
+// Guardam o que o retorno do Google precisa conferir. `httpOnly`, `secure` e `__Host-`, como o
 // cookie de sessão. `sameSite=lax` (e não `strict`): o retorno é uma navegação vinda do site do
 // Google, e só o `lax` deixa o navegador mandar os cookies nela.
-const STATE_COOKIE = "__Host-google-oauth-state";
-const CODE_VERIFIER_COOKIE = "__Host-google-code-verifier";
-const NEXT_COOKIE = "__Host-google-next";
+const STATE_COOKIE = cookieName("google-oauth-state");
+const CODE_VERIFIER_COOKIE = cookieName("google-code-verifier");
+const NEXT_COOKIE = cookieName("google-next");
 
 // Tempo para a pessoa escolher a conta no Google. Depois disso, o retorno é recusado.
 const MAX_AGE_SECONDS = 10 * 60;
 
 const cookieOptions = {
   httpOnly: true,
-  secure: true,
+  secure: SECURE_COOKIES,
   sameSite: "lax",
   path: "/",
 } as const;
