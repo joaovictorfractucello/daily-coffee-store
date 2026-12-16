@@ -220,7 +220,7 @@ describe("orderService.create", () => {
       method: "PIX",
       amountInCents: 2800,
       orderId: expect.any(String),
-      description: "Pedido 42 · Daily Coffee",
+      description: "Pedido #42 · Daily Coffee",
       successUrl: undefined,
     });
     const created = vi.mocked(orderRepository.create).mock.calls[0][0];

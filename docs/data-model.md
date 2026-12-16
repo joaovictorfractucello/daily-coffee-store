@@ -125,7 +125,7 @@ Nova categoria = alteração no enum + migration (aceitável: o cardápio muda p
 | Campo | Observação |
 |---|---|
 | `id` | |
-| `number` | único e sequencial (autoincremento); número da loja inteira, não por cliente. Na URL e na API vai o código `DC-000123`; na tela e na fatura, "Pedido 123" |
+| `number` | único e sequencial (autoincremento); número da loja inteira, não por cliente. Na URL e na API vai o código `DC-000123`; na tela e na fatura, "Pedido #123" |
 | `userId` | |
 | `status` | `OrderStatus` |
 | `fulfillmentType` | `FulfillmentType` |
