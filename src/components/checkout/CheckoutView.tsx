@@ -36,6 +36,7 @@ import { CartSkeleton } from "@/components/cart/CartSkeleton";
 import { checkoutCopy as copy } from "@/data/copy";
 import { apiRequest } from "@/lib/api-client";
 import { sumCartLines } from "@/lib/cart";
+import { createUuid } from "@/lib/uuid";
 import {
   isValidCpf,
   onlyDigits,
@@ -139,9 +140,7 @@ function TextField({
 
 function IconBox({ children }: { children: ReactNode }) {
   return (
-    <span className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-muted">
-      {children}
-    </span>
+    <span className="grid size-10 shrink-0 place-items-center">{children}</span>
   );
 }
 
@@ -152,6 +151,15 @@ function OptionText({ title, hint }: { title: string; hint: string }) {
       <span className="block text-sm text-ink-soft">{hint}</span>
     </span>
   );
+}
+
+function openBlankTab(message: string) {
+  const tab = window.open("", "_blank");
+  if (!tab) return null;
+  // A página do Asaas não ganha acesso à nossa aba.
+  tab.opener = null;
+  tab.document.body.textContent = message;
+  return tab;
 }
 
 export function CheckoutView({
@@ -292,8 +300,13 @@ export function CheckoutView({
 
     if (!validate()) return;
 
-    checkoutKey.current ??= crypto.randomUUID();
+    checkoutKey.current ??= createUuid();
     setSubmitting(true);
+    // A aba da fatura precisa abrir já no clique: depois de esperar a API, o navegador a bloqueia.
+    const invoiceTab =
+      paymentMethod === "CREDIT_CARD"
+        ? openBlankTab(copy.openingInvoice)
+        : null;
     const result = await apiRequest<{ order: PublicOrder }>("POST", "/orders", {
       items,
       fulfillmentType: fulfillment,
@@ -309,13 +322,14 @@ export function CheckoutView({
       // O carrinho continua cheio até o pagamento ser confirmado; só marcamos qual pedido é.
       setPendingPayment({ code: order.code, payBy: order.payBy });
       const invoiceUrl = order.payment?.invoiceUrl;
-      if (paymentMethod === "CREDIT_CARD" && invoiceUrl) {
-        window.location.assign(invoiceUrl);
-      } else {
-        router.push(paymentLink(order.code));
-      }
+      if (invoiceUrl) invoiceTab?.location.replace(invoiceUrl);
+      else invoiceTab?.close();
+      // Esta aba acompanha o pagamento; se a nova foi bloqueada, o link da fatura está lá.
+      router.push(paymentLink(order.code));
       return;
     }
+
+    invoiceTab?.close();
 
     setSubmitting(false);
     if (result.status === 401) {
@@ -411,7 +425,7 @@ export function CheckoutView({
           >
             <h3 className="text-sm font-bold">{copy.address.title}</h3>
             {addresses.length === 0 ? (
-              <div className="rounded-[1.5rem] bg-muted/50 p-5 text-center">
+              <div className="rounded-[1.5rem] bg-surface p-5 text-center">
                 <p className="font-bold">{copy.address.emptyTitle}</p>
                 <p className="mt-1 text-sm text-ink-soft">
                   {copy.address.emptyText}
@@ -497,7 +511,7 @@ export function CheckoutView({
         ) : (
           <section
             aria-label={copy.pickup.title}
-            className="flex items-start gap-3 rounded-[1rem] bg-muted/60 p-4"
+            className="flex items-start gap-3 rounded-[1rem] bg-surface p-4"
           >
             <MapPin aria-hidden="true" size={22} className="mt-0.5 shrink-0" />
             <div>
@@ -586,20 +600,22 @@ export function CheckoutView({
         </section>
 
         {formError && <FormMessage>{formError}</FormMessage>}
-        {/* No celular o botão fica preso acima da barra de baixo; no desktop, no fim do formulário. */}
-        <div className="flex flex-col gap-2 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] max-lg:z-30 max-lg:border-t max-lg:border-line max-lg:bg-background max-lg:px-(--gutter) max-lg:py-3">
-          <button
-            type="submit"
-            disabled={
-              submitting ||
-              (fulfillment === "DELIVERY" && addresses.length === 0)
-            }
-            className="button button-accent w-full cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {submitting
-              ? copy.summary.paying
-              : copy.summary.pay(formatPrice(totalInCents))}
-          </button>
+        <div className="flex flex-col gap-2">
+          {/* No celular só o botão fica preso acima da barra de baixo: a barra baixa cobre menos. */}
+          <div className="max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[calc(3.5rem+1px+env(safe-area-inset-bottom))] max-lg:z-30 max-lg:border-t max-lg:border-line max-lg:bg-background max-lg:px-(--gutter) max-lg:py-2">
+            <button
+              type="submit"
+              disabled={
+                submitting ||
+                (fulfillment === "DELIVERY" && addresses.length === 0)
+              }
+              className="button button-accent w-full cursor-pointer disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {submitting
+                ? copy.summary.paying
+                : copy.summary.pay(formatPrice(totalInCents))}
+            </button>
+          </div>
           <p className="text-center text-xs text-ink-soft">
             {copy.summary.secure}
           </p>

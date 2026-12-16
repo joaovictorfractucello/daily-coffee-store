@@ -5,11 +5,11 @@ type OrderStatus = PublicOrderSummary["status"];
 
 const toneByStatus: Record<OrderStatus, string> = {
   AWAITING_PAYMENT: "bg-accent/12 text-accent",
-  PAID: "bg-muted text-ink",
-  PREPARING: "bg-muted text-ink",
-  OUT_FOR_DELIVERY: "bg-muted text-ink",
-  READY_FOR_PICKUP: "bg-muted text-ink",
-  DELIVERED: "bg-muted text-ink-soft",
+  PAID: "bg-ink/8 text-ink",
+  PREPARING: "bg-ink/8 text-ink",
+  OUT_FOR_DELIVERY: "bg-ink/8 text-ink",
+  READY_FOR_PICKUP: "bg-ink/8 text-ink",
+  DELIVERED: "bg-ink/8 text-ink-soft",
   CANCELLED: "bg-danger/8 text-danger-ink",
 };
 

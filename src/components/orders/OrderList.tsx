@@ -1,4 +1,5 @@
 import { CaretRight } from "@phosphor-icons/react/ssr";
+import Image from "next/image";
 import Link from "next/link";
 import {
   emptyStateScreenClass,
@@ -37,8 +38,15 @@ export function OrderList({ orders }: { orders: PublicOrderSummary[] }) {
         <li key={order.code}>
           <Link
             href={orderLink(order.code)}
-            className="flex items-center gap-3 rounded-[1rem] border border-line p-4 transition-colors duration-150 hover:border-ink-soft/60"
+            className="flex items-center gap-3 rounded-[1rem] bg-surface p-4 transition-colors duration-150 hover:bg-white"
           >
+            <Image
+              src="/images/icones/pedido-sacola.webp"
+              alt=""
+              width={64}
+              height={64}
+              className="size-16 shrink-0"
+            />
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <span className="font-bold tabular-nums">

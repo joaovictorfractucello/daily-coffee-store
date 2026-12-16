@@ -384,6 +384,7 @@ export const productPage = {
   increaseQuantity: "Aumentar quantidade",
   addToCart: "Adicionar ao carrinho",
   added: "Adicionado ao carrinho",
+  addedShort: "Adicionado",
   limitReached: "Limite de 99 por item",
   buyNow: "Comprar agora",
   descriptionTitle: "Descrição",
@@ -474,6 +475,7 @@ export const checkoutCopy = {
   title: "Finalizar pedido",
   backToCart: "Voltar para o carrinho",
   loading: "Carregando o pedido",
+  openingInvoice: "Abrindo a página de pagamento…",
   error: "Não foi possível carregar o pedido.",
   retry: "Tentar de novo",
   emptyTitle: "Não há nada para finalizar",
@@ -519,7 +521,7 @@ export const checkoutCopy = {
     pix: "Pix",
     pixHint: "Aprovação na hora. Você tem 5 minutos para pagar.",
     card: "Cartão de crédito",
-    cardHint: "Você conclui na página segura do Asaas.",
+    cardHint: "Você conclui na página segura do Asaas, em uma nova aba.",
   },
   summary: {
     title: "Seu pedido",
@@ -573,11 +575,6 @@ export const ordersCopy = {
   fulfillment: { DELIVERY: "Entrega", PICKUP: "Retirada no balcão" },
   detail: {
     placedAt: (date: string) => `Feito em ${date}`,
-    itemsTitle: "Itens",
-    subtotal: "Subtotal",
-    delivery: "Entrega",
-    free: "Sem taxa",
-    total: "Total",
     receiveTitle: "Recebimento",
     pickupAt: "Retirada no balcão",
     timelineTitle: "Andamento",
@@ -627,7 +624,7 @@ export const paymentCopy = {
   },
   card: {
     title: "Pague com cartão",
-    text: "Você conclui o pagamento na página segura do Asaas. Depois, volte aqui.",
+    text: "A página segura do Asaas abre em uma nova aba. Depois de pagar, volte aqui.",
     pay: "Pagar com cartão",
   },
   expired: {
@@ -641,9 +638,6 @@ export const paymentCopy = {
   confirmed: {
     title: "Pagamento confirmado!",
     text: "Já estamos cuidando do seu pedido.",
-    total: "Total pago",
-    deliveryTo: "Entrega em",
-    pickup: "Retirada no balcão",
     track: "Acompanhar pedido",
     menu: "Voltar ao cardápio",
   },

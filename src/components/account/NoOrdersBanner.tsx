@@ -5,20 +5,20 @@ import { menuLink } from "@/lib/links";
 
 const copy = authCopy.account;
 
-// Mesmo estilo do banner da home: fundo café, texto claro e foto. Com pedidos, a conta mostra o último no lugar dele.
+// Banner claro, como os outros cards, com foto. Com pedidos, a conta mostra o último no lugar dele.
 export function NoOrdersBanner() {
   return (
-    <section className="relative overflow-hidden rounded-[1.5rem] bg-dark px-5 py-6 text-light md:px-8 md:py-8">
+    <section className="relative overflow-hidden rounded-[1.5rem] bg-surface px-5 py-6 md:px-8 md:py-8">
       <div className="relative z-10 max-w-[60%]">
         <h2 className="heading-soft text-[1.125rem] md:text-[1.75rem]">
           {copy.noOrdersTitle}
         </h2>
-        <p className="mt-1 text-sm text-light/75 md:text-base">
+        <p className="mt-1 text-sm text-ink-soft md:text-base">
           {copy.noOrdersText}
         </p>
         <Link
           href={menuLink}
-          className="button mt-4 min-h-10 bg-light px-4 py-2 text-sm text-dark [--overlay:rgb(42_29_22/0.1)] md:min-h-12 md:px-6 md:text-base"
+          className="button button-accent mt-4 min-h-10 px-4 py-2 text-sm md:min-h-12 md:px-6 md:text-base"
         >
           {copy.seeMenu}
         </Link>

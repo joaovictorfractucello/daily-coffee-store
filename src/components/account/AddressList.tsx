@@ -145,7 +145,7 @@ function AddressRow({ address }: { address: PublicAddress }) {
   }
 
   return (
-    <li className="rounded-[1rem] border border-line p-3 text-[0.9375rem]">
+    <li className="rounded-[1rem] bg-surface p-3 text-[0.9375rem]">
       <div className="flex items-start gap-3">
         <AddressMapThumb />
         <div className="min-w-0 flex-1 pt-0.5">

@@ -10,7 +10,7 @@ import { formatOrderCode } from "@/lib/checkout-schemas";
 import { paymentDeadline } from "@/lib/payment-window";
 
 type OrderWithDetails = Order & {
-  items: OrderItem[];
+  items: (OrderItem & { product: { imageUrl: string } })[];
   payments: Payment[];
   statusHistory: OrderStatusHistory[];
 };
@@ -68,6 +68,7 @@ export const presentOrder = (order: OrderWithDetails) => ({
   items: order.items.map((item) => ({
     productId: item.productId,
     name: item.productName,
+    imageUrl: item.product.imageUrl,
     unitPriceInCents: item.unitPriceInCents,
     quantity: item.quantity,
     lineTotalInCents: item.unitPriceInCents * item.quantity,

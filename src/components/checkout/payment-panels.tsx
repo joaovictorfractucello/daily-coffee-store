@@ -53,7 +53,7 @@ export function PixPanel({
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="mx-auto w-fit rounded-[1rem] border border-line bg-white p-3">
+      <div className="mx-auto w-fit rounded-[1rem] bg-white p-3">
         {/* QR em base64 vindo do Asaas: next/image não otimiza data URL. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -153,7 +153,12 @@ export function CardPanel({
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-ink-soft">{copy.card.text}</p>
-      <a href={invoiceUrl} className="button button-accent w-full">
+      <a
+        href={invoiceUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="button button-accent w-full"
+      >
         <CreditCard aria-hidden="true" size={18} />
         {copy.card.pay}
         <ArrowSquareOut aria-hidden="true" size={16} />

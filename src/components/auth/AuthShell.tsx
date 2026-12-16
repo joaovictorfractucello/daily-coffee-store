@@ -34,7 +34,7 @@ export function AuthShell({ title, subtitle, children }: AuthShellProps) {
         <div className="absolute inset-0 bg-dark/15 lg:bg-dark/70" />
       </div>
 
-      <div className="relative -mt-6 flex-1 rounded-t-[1.5rem] bg-background px-5 pt-7 pb-10 sm:px-10 lg:mt-0 lg:w-full lg:max-w-[28rem] lg:flex-none lg:rounded-[1.5rem] lg:p-10 lg:shadow-[0_30px_80px_-30px_rgb(20_12_8/0.7)]">
+      <div className="relative -mt-6 flex-1 rounded-t-[1.5rem] bg-surface px-5 pt-7 pb-10 sm:px-10 lg:mt-0 lg:w-full lg:max-w-[28rem] lg:flex-none lg:rounded-[1.5rem] lg:p-10 lg:shadow-[0_30px_80px_-30px_rgb(20_12_8/0.7)]">
         <div className="mx-auto w-full max-w-[28rem] lg:max-w-none">
           <div className="flex justify-center">
             <BrandLink />

@@ -8,12 +8,16 @@
 @theme {
   --color-background: #f7f2ec;
   --color-muted: #e9e0d5;
+  /* Cartões que ficam por cima do fundo: mais claros que ele. */
+  --color-surface: #fffcf8;
   --color-line: #d8ccbe;
   --color-ink: #2b1e17;
   --color-ink-soft: #6e5d51;
   --color-dark: #2a1d16;
   --color-accent: #2a1d16;
   --color-light: #f6eee4;
+  /* Verde do selo de pagamento confirmado. */
+  --color-success: #22c55e;
   --color-danger: #b3261e;
   --color-danger-ink: #8c1d18;
 
@@ -285,7 +289,8 @@
   /* Busca do cabeçalho. A lupa fica num quadrado fixo (nunca se mexe); a pílula é uma camada
      absoluta presa à borda direita dela e desliza para a esquerda. Não participa do layout. */
   .header-search {
-    --search-width: min(20rem, calc(100vw - 13.5rem));
+    /* Os 14.25rem são o logo, o carrinho e as margens, com folga entre a pílula aberta e o logo. */
+    --search-width: min(20rem, calc(100vw - 14.25rem));
     position: relative;
     flex-shrink: 0;
     width: 2.75rem;
@@ -444,6 +449,13 @@
 @keyframes fade-in {
   from {
     opacity: 0;
+  }
+}
+
+@keyframes nav-fill {
+  from {
+    opacity: 0.4;
+    transform: scale(0.85);
   }
 }
 

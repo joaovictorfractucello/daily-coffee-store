@@ -16,6 +16,10 @@ import {
 const itemClass =
   "flex min-h-14 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-semibold transition-[color,scale] duration-200 active:scale-95";
 
+// O ícone preenchido da aba atual entra com um leve crescimento.
+const activeIconClass =
+  "motion-safe:animate-[nav-fill_220ms_var(--ease-snappy)]";
+
 // Mesma barra, sem links, enquanto o BottomNav espera o caminho da página (usePathname precisa de Suspense).
 export function BottomNavFallback() {
   return (
@@ -53,6 +57,7 @@ export function BottomNav() {
               aria-hidden="true"
               size={24}
               weight={onHome ? "fill" : "regular"}
+              className={onHome ? activeIconClass : undefined}
             />
             {bottomNavCopy.home}
           </HomeLink>
@@ -67,6 +72,7 @@ export function BottomNav() {
               aria-hidden="true"
               size={24}
               weight={onMenu ? "fill" : "regular"}
+              className={onMenu ? activeIconClass : undefined}
             />
             {bottomNavCopy.menu}
           </Link>
@@ -82,6 +88,7 @@ export function BottomNav() {
               aria-hidden="true"
               size={24}
               weight={onOrders ? "fill" : "regular"}
+              className={onOrders ? activeIconClass : undefined}
             />
             {bottomNavCopy.orders}
           </Link>
@@ -97,6 +104,7 @@ export function BottomNav() {
               aria-hidden="true"
               size={24}
               weight={onAccount ? "fill" : "regular"}
+              className={onAccount ? activeIconClass : undefined}
             />
             {bottomNavCopy.profile}
           </Link>

@@ -19,7 +19,7 @@ export function OptionCard({
 }: OptionCardProps) {
   return (
     <label
-      className={`flex cursor-pointer items-start gap-3 rounded-[1.5rem] border p-4 transition-[border-color,background-color] duration-150 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink ${checked ? "border-ink bg-muted/50" : "border-transparent bg-muted/50 hover:bg-muted/80"}`}
+      className={`flex cursor-pointer items-start gap-3 rounded-[1.5rem] border bg-surface p-4 transition-[border-color,background-color] duration-150 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink ${checked ? "border-ink" : "border-transparent hover:bg-white"}`}
     >
       <input
         type="radio"

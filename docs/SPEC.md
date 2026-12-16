@@ -43,7 +43,7 @@ Apesar de fictício, **deve ser pensado como um produto real**: regras de negóc
 - **Quantidade por item: de 1 a 99** (`src/lib/quantity.ts`, a mesma constante na tela e no servidor). Adicionar um produto que já está no carrinho soma as quantidades, até 99.
 - **Conferência no servidor:** `POST /api/cart/quote` recebe `{ items: [{ productId, quantity }] }` (até 50 itens), devolve os produtos com o preço do banco, o total de cada item, o subtotal e os ids indisponíveis (desativados ou inexistentes), que a tela tira do carrinho com aviso. Regra em `cartService.quote`, reaproveitada pelo checkout na Etapa 6.
 - **Página `/carrinho`:** itens com foto, preço, quantidade editável e botão de remover; subtotal; a taxa de entrega aparece só no checkout. Página com `noindex`.
-- **O carrinho só esvazia quando o pagamento é confirmado.** Ao pagar, o navegador guarda um marcador do pedido (`code` e `payBy`); enquanto ele existir, o carrinho mostra "Pedido 123 aguardando pagamento · Continuar pagamento". Na confirmação saem do carrinho as quantidades daquele pedido; no cancelamento, nada sai.
+- **O carrinho só esvazia quando o pagamento é confirmado.** Ao pagar, o navegador guarda um marcador do pedido (`code` e `payBy`); enquanto ele existir, o carrinho mostra "Pedido #123 aguardando pagamento · Continuar pagamento". Na confirmação saem do carrinho as quantidades daquele pedido; no cancelamento, nada sai.
 ### Status do pedido
 Máquina de estados: cada status só pode avançar para os permitidos. Regras no service, com testes unitários.
  
@@ -221,7 +221,7 @@ A autenticação foi desenhada a partir dos ataques, não das telas. Detalhes em
 | Vazamento do banco | Senha com **argon2id** (parâmetros da OWASP). Tokens de sessão e de e-mail salvos só como SHA-256 |
 | Força bruta e *credential stuffing* | Limite por IP + e-mail **e** por IP, sem bloquear a conta ([ADR 011](adr/011-rate-limit-no-postgres.md)). Recusa de senha que já vazou (Have I Been Pwned, por *k-anonymity*) |
 | Descobrir quem tem conta (enumeração) | Mensagens genéricas. Cadastro com e-mail já usado responde igual e avisa por e-mail. Hash de uma senha falsa quando o e-mail não existe, para o tempo de resposta ser igual |
-| Roubo ou fixação de sessão | Cookie `__Host-session` (`httpOnly`, `secure`, `sameSite=lax`). Sessão nova a cada login. Redefinir a senha encerra todas |
+| Roubo ou fixação de sessão | Cookie `__Host-session` (`httpOnly`, `secure`, `sameSite=lax`). Sessão nova a cada login. Redefinir a senha encerra todas. Só no `next dev`, os cookies vão sem `secure` e sem `__Host-`, para o login funcionar pelo IP da rede em HTTP (`cookie-security.ts`) |
 | CSRF | `sameSite=lax` + `proxy.ts` recusando escrita em `/api` com `Origin` de outro site |
 | Link de e-mail reaproveitado | Token de 32 bytes, com hash, uso único e expiração (24h na verificação, 30 min na redefinição). Confirmação por botão, porque robôs de e-mail abrem os links sozinhos |
 | Redirecionamento para site falso | `?next=` aceito só como caminho interno |
@@ -259,7 +259,7 @@ Motivo: produtos de cafeteria (bebidas, salgados) não são enviados por transpo
 - Formas de pagamento: **Pix e cartão de crédito**. Sem boleto (leva dias para compensar, incompatível com pedido de cafeteria).
 - **CPF não é salvo no banco.** É pedido no primeiro checkout e enviado ao Asaas para criar o cliente; guardamos só o `asaasCustomerId`. CPF nunca vai para logs.
 - **Dados de cartão não passam pelo nosso servidor** (padrão PCI): pagamento com cartão na **fatura hospedada do Asaas** (`invoiceUrl`), com o logo e as cores da loja. O Asaas não oferece campos de cartão em iframe ([ADR 013](adr/013-pagamento-asaas-fatura-e-webhook.md)).
-- **Pagamento dentro do checkout** (`/finalizar/[code]`): Pix com QR, copia e cola e cronômetro, ou o link da fatura do cartão. A tela consulta o status sozinha e vira a confirmação animada quando o pagamento entra. A página do pedido só aponta para ela.
+- **Pagamento dentro do checkout** (`/finalizar/[code]`): Pix com QR, copia e cola e cronômetro, ou o link da fatura do cartão. A fatura abre em **nova aba**, para esta tela continuar acompanhando o pedido. A tela consulta o status sozinha e vira a confirmação animada quando o pagamento entra. A página do pedido só aponta para ela.
 - **Cada pedido tem 5 minutos para ser pago** (`src/lib/payment-window.ts`). O prazo é aplicado por nós, porque o Asaas não vence cobrança em minutos: apaga a cobrança no Asaas e cancela o pedido. Se o Asaas recusar a remoção (já foi paga), o pedido espera o webhook.
 - **Um pedido aguardando pagamento por pessoa:** pagar de novo cancela o anterior antes de criar a cobrança nova; se o anterior já foi pago, o novo é recusado (`409 PAYMENT_IN_PROGRESS`). Trocar a forma de pagamento é voltar ao checkout.
 - **Atalho consciente (sem agendador):** o prazo é aplicado quando alguém consulta o pedido ou cria outro. Se ninguém olhar, a cobrança segue pagável até o vencimento no Asaas (fim do dia) e o webhook cancela. Prazo exato pede um agendador a cada minuto: vale quando houver volume real.

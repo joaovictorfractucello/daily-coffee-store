@@ -36,7 +36,7 @@ async function Checkout() {
 
 export default function CheckoutPage() {
   return (
-    <div className="px-(--gutter) pt-24 pb-[11rem] md:pt-28 lg:pb-[4.5rem]">
+    <div className="px-(--gutter) pt-24 pb-[calc(9.5rem+env(safe-area-inset-bottom))] md:pt-28 lg:pb-[4.5rem]">
       <div className="mx-auto max-w-2xl">
         <div className="mb-8 flex items-center gap-2">
           <Link

@@ -80,7 +80,7 @@ function Banner({ marker }: { marker: PendingPaymentMarker }) {
   const millisecondsLeft = now === null ? null : deadline - now;
 
   return (
-    <div className="mb-5 flex w-full flex-col gap-3 rounded-[1rem] border border-line p-4 text-left sm:flex-row sm:items-center sm:justify-between">
+    <div className="mb-5 flex w-full flex-col gap-3 rounded-[1rem] bg-surface p-4 text-left sm:flex-row sm:items-center sm:justify-between">
       <p className="flex items-start gap-3">
         <Clock aria-hidden="true" size={22} className="mt-0.5 shrink-0" />
         <span>

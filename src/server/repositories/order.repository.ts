@@ -46,7 +46,11 @@ export type NewOrder = {
 
 // Pedido completo para a página do pedido e para as regras de pagamento.
 const orderDetails = {
-  items: { orderBy: { productName: "asc" } },
+  items: {
+    orderBy: { productName: "asc" },
+    // A foto não é copiada para o pedido: vem do produto, que nunca é apagado.
+    include: { product: { select: { imageUrl: true } } },
+  },
   payments: { orderBy: { createdAt: "desc" } },
   statusHistory: { orderBy: { createdAt: "asc" } },
 } as const;

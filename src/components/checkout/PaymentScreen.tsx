@@ -70,7 +70,7 @@ function Countdown({
   millisecondsLeft: number | null;
 }) {
   return (
-    <div className="rounded-[1.75rem] bg-muted/50 p-6">
+    <div className="rounded-[1.75rem] bg-surface p-6">
       <p className="text-sm text-ink-soft">
         {formatOrderName(order.code)} · {copy.total}
       </p>

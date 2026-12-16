@@ -71,7 +71,7 @@ export function AccountMenu({ active, variant = "cards" }: AccountMenuProps) {
 
         const linkClass = isNav
           ? `${navItemClass} transition-colors duration-150 ${isActive ? "bg-muted text-accent" : "hover:bg-muted/60"}`
-          : `${accountCardClass} transition-colors duration-150 hover:border-ink-soft/60`;
+          : `${accountCardClass} transition-colors duration-150 hover:bg-white`;
 
         return (
           <li key={item.label}>
